@@ -5,7 +5,7 @@ inputs:
     description: Name of the tool in the lock file.
     required: true
   args:
-    description: Arguments for the tool, one per line.
+    description: Arguments for the tool, one per line. Empty lines are dropped.
     required: false
     default: ''
   workspace:
@@ -28,6 +28,10 @@ inputs:
     description: Append the tool output to the job summary.
     required: false
     default: 'false'
+  annotate:
+    description: Turn file:line:col findings in the tool output into error annotations.
+    required: false
+    default: 'false'
   log-file:
     description: Also write the tool output to this file.
     required: false
@@ -43,6 +47,9 @@ outputs:
   digest:
     description: Digest of the image that was run, for build-inputs.
     value: ${{ steps.run.outputs.digest }}
+  exit-code:
+    description: Exit code of the tool. Use it with continue-on-error to tell findings from infrastructure failures.
+    value: ${{ steps.run.outputs.exit-code }}
 runs:
   using: composite
   steps:
@@ -57,6 +64,7 @@ runs:
         NETWORK: ${{ inputs.network }}
         ENTRYPOINT: ${{ inputs.entrypoint }}
         SUMMARY: ${{ inputs.summary }}
+        ANNOTATE: ${{ inputs.annotate }}
         LOG_FILE: ${{ inputs.log-file }}
         LOCK_FILE: ${{ inputs.lock-file }}
       run: |
@@ -65,8 +73,11 @@ runs:
         if [[ "$WRITE" == true ]]; then flags+=(--write); fi
         if [[ "$NETWORK" == true ]]; then flags+=(--network); fi
         if [[ "$SUMMARY" == true ]]; then flags+=(--summary); fi
+        if [[ "$ANNOTATE" == true ]]; then flags+=(--annotate); fi
         if [[ -n "$ENTRYPOINT" ]]; then flags+=(--entrypoint "$ENTRYPOINT"); fi
         if [[ -n "$LOG_FILE" ]]; then flags+=(--log "$LOG_FILE"); fi
         tool_args=()
-        if [[ -n "$ARGS" ]]; then mapfile -t tool_args <<<"$ARGS"; fi
+        while IFS= read -r line; do
+          if [[ -n "$line" ]]; then tool_args+=("$line"); fi
+        done <<<"$ARGS"
         "${root}/scripts/run-tool.sh" "${flags[@]}" -- "${tool_args[@]}"

@@ -28,7 +28,7 @@ EOF
 cat >"${TMP}/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >"${FAKE_DIR}/docker.args"
-echo "fake tool output"
+echo "${FAKE_OUTPUT:-fake tool output}"
 exit "${FAKE_DOCKER_STATUS:-0}"
 EOF
 cat >"${TMP}/bin/gh" <<'EOF'
@@ -93,6 +93,11 @@ assert_contains "usage list for build-inputs" "$(cat "${TMP}/jp-tools-used.tsv")
 : >"${TMP}/summary"
 GITHUB_STEP_SUMMARY="${TMP}/summary" assert_status "summary without a log file" 0 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --summary
 assert_contains "summary has the output" "$(cat "${TMP}/summary")" "fake tool output"
+
+: >"${TMP}/out"
+FAKE_DOCKER_STATUS=1 FAKE_OUTPUT='a.yaml:1:2: oops' GITHUB_OUTPUT="${TMP}/out" assert_status "annotate keeps the tool exit code" 1 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --annotate
+assert_contains "finding becomes an annotation" "${OUT}" "::error file=a.yaml,line=1,col=2::oops"
+assert_contains "exit code output" "$(cat "${TMP}/out")" "exit-code=1"
 
 echo "verification"
 assert_status "gh attestation is verified" 0 "${RUN}" --lock "${LOCK}" --tool signed --workspace "${TMP}/ws"

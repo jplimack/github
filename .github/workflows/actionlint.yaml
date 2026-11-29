@@ -1,0 +1,130 @@
+name: actionlint
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      config:
+        description: >-
+          Which actionlint config to use. shared is this repository's .github/actionlint.yaml, local is the caller's,
+          merged (default) is shared deep-merged with local at runtime.
+        type: string
+        default: merged
+      local-config-path:
+        description: Path of the caller's actionlint config, relative to the repository root.
+        type: string
+        default: .github/actionlint.yaml
+      paths:
+        description: Files to lint, one per line. Empty lints every workflow under .github/workflows.
+        type: string
+        default: ''
+      fail-on-findings:
+        description: Fail the job when actionlint reports findings. false reports them through the has-findings output only.
+        type: boolean
+        default: true
+      sync-local:
+        description: >-
+          Open or update a pull request in the caller's repository that vendors the merged config at local-config-path.
+          Needs the token secret. Runs only on the default branch.
+        type: boolean
+        default: false
+    secrets:
+      token:
+        description: Token that can push a branch and open pull requests in the caller's repository. Required with sync-local, because pull requests made with GITHUB_TOKEN do not trigger CI.
+        required: false
+    outputs:
+      has-findings:
+        description: true when actionlint reported findings.
+        value: ${{ jobs.lint.outputs.has-findings }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: actionlint
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    outputs:
+      has-findings: ${{ steps.verdict.outputs.has-findings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - name: Resolve the config
+        env:
+          MODE: ${{ inputs.config }}
+          LOCAL: ${{ inputs.local-config-path }}
+        run: .jp/scripts/actionlint-config.sh "$MODE" .jp/.github/actionlint.yaml "$LOCAL" .jp/actionlint.resolved.yaml
+      - id: lint
+        continue-on-error: true
+        uses: ./.jp/.github/actions/run-tool
+        with:
+          tool: actionlint
+          args: |
+            -config-file
+            .jp/actionlint.resolved.yaml
+            ${{ inputs.paths }}
+          summary: 'true'
+          annotate: 'true'
+      - id: verdict
+        name: Tell findings from failures
+        env:
+          OUTCOME: ${{ steps.lint.outcome }}
+          EXIT_CODE: ${{ steps.lint.outputs.exit-code }}
+          FAIL: ${{ inputs.fail-on-findings }}
+        run: |
+          findings=false
+          if [[ "$OUTCOME" == failure && "$EXIT_CODE" == 1 ]]; then findings=true; fi
+          echo "has-findings=$findings" >> "$GITHUB_OUTPUT"
+          if [[ "$OUTCOME" == failure && "$findings" == false ]]; then
+            echo "actionlint did not run to completion (exit code '${EXIT_CODE}')" >&2
+            exit 1
+          fi
+          if [[ "$findings" == true && "$FAIL" == true ]]; then
+            echo "actionlint reported findings, see the annotations and the job summary" >&2
+            exit 1
+          fi
+
+  sync:
+    name: Vendor the merged config
+    if: inputs.sync-local && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - name: Write the merged config
+        env:
+          LOCAL: ${{ inputs.local-config-path }}
+          TOKEN: ${{ secrets.token }}
+        run: |
+          [[ -n "$TOKEN" ]] || { echo "sync-local needs the token secret" >&2; exit 1; }
+          mkdir -p "$(dirname "$LOCAL")"
+          .jp/scripts/actionlint-config.sh merged .jp/.github/actionlint.yaml "$LOCAL" "$RUNNER_TEMP/merged.yaml"
+          cp "$RUNNER_TEMP/merged.yaml" "$LOCAL"
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.token }}
+          add-paths: ${{ inputs.local-config-path }}
+          branch: chore/sync-actionlint-config
+          commit-message: "chore: sync the shared actionlint config"
+          title: "chore: sync the shared actionlint config"
+          body: Vendors the shared actionlint config merged with this repository's own settings. Opened by the actionlint workflow with sync-local.
+          delete-branch: true

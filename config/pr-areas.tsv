@@ -1,0 +1,26 @@
+# label<TAB>glob. A pull request gets area/<label> for every file that matches. `*` also matches `/`.
+ci	.github/*
+ci	.gitlab-ci.yml
+docs	docs/*
+docs	*.md
+tests	tests/*
+tests	test/*
+tests	*_test.go
+tests	*.test.*
+tests	*.spec.*
+deps	go.mod
+deps	package.json
+deps	Cargo.toml
+deps	requirements*.txt
+deps	pyproject.toml
+go	*.go
+web	*.ts
+web	*.tsx
+web	*.css
+python	*.py
+rust	*.rs
+shell	*.sh
+infra	*.tf
+infra	charts/*
+infra	Dockerfile
+infra	Dockerfile.*

@@ -5,6 +5,7 @@
 # run reads PR_NUMBER, BASE_REF, THRESHOLD and optionally EXCLUDE_GLOBS (one per line), GH_TOKEN, GITHUB_OUTPUT.
 set -euo pipefail
 
+WORK=''
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 readonly SCRIPT_DIR
 
@@ -33,11 +34,10 @@ EOF2
 
 cmd_run() {
   local pr=${PR_NUMBER:?PR_NUMBER is required} base_ref=${BASE_REF:?BASE_REF is required} threshold=${THRESHOLD:-500}
-  local work
-  work=$(mktemp -d)
-  trap 'rm -rf "${work}"' EXIT
-  mkdir "${work}/repo"
-  (cd "${work}/repo" && "${SCRIPT_DIR}/fetch-pr.sh" "${pr}" "${base_ref}")
+  WORK=$(mktemp -d)
+  trap 'rm -rf "${WORK}"' EXIT
+  mkdir "${WORK}/repo"
+  (cd "${WORK}/repo" && "${SCRIPT_DIR}/fetch-pr.sh" "${pr}" "${base_ref}")
 
   local -a args=()
   local glob
@@ -51,7 +51,7 @@ cmd_run() {
       lines) lines=${value} ;;
       counted-files) counted=${value} ;;
     esac
-  done < <(cd "${work}/repo" && "${SCRIPT_DIR}/diff-stats.sh" --summary "${args[@]+"${args[@]}"}" refs/jp/base refs/jp/head)
+  done < <(cd "${WORK}/repo" && "${SCRIPT_DIR}/diff-stats.sh" --summary "${args[@]+"${args[@]}"}" refs/jp/base refs/jp/head)
 
   local body over=false
   body=$(cmd_body "${lines}" "${counted}" "${threshold}")

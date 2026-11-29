@@ -26,7 +26,7 @@ steps:
 
 ## How it works
 
-[`node-setup.sh`](../.github/actions/node-setup/node-setup.sh) detects (the `packageManager` field wins over the lockfile, pnpm over yarn over npm), prepares the manager (corepack when `packageManager` is set, else a pinned `pnpm` install), then installs from the lockfile after `actions/setup-node`.
+[`node-setup.sh`](../.github/actions/node-setup/node-setup.sh) detects (the `packageManager` field wins over the lockfile, pnpm over yarn over npm), prepares the manager (pnpm installed globally at the `packageManager` version or a pinned default; corepack for others that declare one), then installs from the lockfile after `actions/setup-node`.
 
 ## How it is tested
 

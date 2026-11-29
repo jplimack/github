@@ -98,7 +98,12 @@ jobs:
             base=$BASE
             range="${BASE}..${HEAD}"
           fi
-          IFS=$'\t' read -r tool entrypoint takes_files findings_exit < <(.jp/scripts/lint-tool.sh meta "$LINTER")
+          # cut keeps empty fields; read with a tab IFS would collapse an empty entrypoint.
+          meta=$(.jp/scripts/lint-tool.sh meta "$LINTER")
+          tool=$(cut -f1 <<<"$meta")
+          entrypoint=$(cut -f2 <<<"$meta")
+          takes_files=$(cut -f3 <<<"$meta")
+          findings_exit=$(cut -f4 <<<"$meta")
           args_file="$RUNNER_TEMP/lint-args.txt"
           .jp/scripts/lint-tool.sh args "$LINTER" "$WORKDIR" "$range" > "$args_file"
           skip=false

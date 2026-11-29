@@ -1,0 +1,31 @@
+name: Spike S-1 nested
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  nested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: nested contexts
+        env:
+          WR: ${{ job.workflow_repository }}
+          WS: ${{ job.workflow_sha }}
+          WREF: ${{ job.workflow_ref }}
+          GR: ${{ github.repository }}
+          GS: ${{ github.sha }}
+          GWS: ${{ github.workflow_sha }}
+          GWR: ${{ github.workflow_ref }}
+        run: |
+          echo "NESTED job.workflow_repository=$WR job.workflow_sha=$WS job.workflow_ref=$WREF"
+          echo "NESTED github.repository=$GR github.sha=$GS github.workflow_sha=$GWS github.workflow_ref=$GWR"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - run: |
+          echo "NESTED .jp HEAD=$(git -C .jp rev-parse HEAD)"
+          ls .jp/.github/workflows

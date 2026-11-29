@@ -1,0 +1,79 @@
+name: Spike S-1 reusable
+on:
+  workflow_call:
+    inputs:
+      sign:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  ctx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: contexts
+        env:
+          WR: ${{ job.workflow_repository }}
+          WS: ${{ job.workflow_sha }}
+          WREF: ${{ job.workflow_ref }}
+          GR: ${{ github.repository }}
+          GS: ${{ github.sha }}
+          GWS: ${{ github.workflow_sha }}
+          GWR: ${{ github.workflow_ref }}
+        run: |
+          echo "REUSABLE job.workflow_repository=$WR job.workflow_sha=$WS job.workflow_ref=$WREF"
+          echo "REUSABLE github.repository=$GR github.sha=$GS github.workflow_sha=$GWS github.workflow_ref=$GWR"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - run: |
+          echo "REUSABLE .jp HEAD=$(git -C .jp rev-parse HEAD)"
+          ls .jp/.github/workflows
+  nested:
+    uses: ./.github/workflows/spike-s1-nested.yaml
+  sign:
+    if: inputs.sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: make a throwaway artifact
+        run: |
+          echo "spike $GITHUB_SHA $GITHUB_RUN_ID" > artifact.txt
+          sha256sum artifact.txt
+      - id: prov
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifact.txt
+      - name: custom predicate
+        run: |
+          echo '{"hello":"spike","run":"'"$GITHUB_RUN_ID"'"}' > pred.json
+      - id: custom
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: artifact.txt
+          predicate-type: https://jplimack.github.io/github/predicates/spike/v1
+          predicate-path: pred.json
+      - name: show
+        env:
+          P: ${{ steps.prov.outputs.bundle-path }}
+          C: ${{ steps.custom.outputs.bundle-path }}
+          PU: ${{ steps.prov.outputs.attestation-url }}
+        run: |
+          echo "prov bundle $P url $PU custom bundle $C"
+          jq '.verificationMaterial.tlogEntries[0] | {logIndex, integratedTime, kindVersion}' "$P" || true
+          jq '.verificationMaterial.tlogEntries[0] | {logIndex, integratedTime, kindVersion}' "$C" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike
+          path: |
+            artifact.txt
+            ${{ steps.prov.outputs.bundle-path }}
+            ${{ steps.custom.outputs.bundle-path }}

@@ -1,0 +1,13 @@
+name: Spike S-1
+on:
+  push:
+    branches: [spike/s1]
+permissions:
+  contents: read
+jobs:
+  outer:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/spike-s1-reusable.yaml

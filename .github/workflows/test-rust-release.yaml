@@ -1,0 +1,37 @@
+name: Test rust-release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: builds, signs and verifies a binary
+    uses: ./.github/workflows/rust-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/rust-release/fixture
+      binary-name: fixture
+      version: 0.0.0-ci
+      fail-on-severity: none
+      attest-mode: test
+
+  results:
+    name: the archive was produced
+    needs: release
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - env:
+          ARCHIVES: ${{ needs.release.outputs.archives }}
+        run: |
+          [[ "$ARCHIVES" == *fixture_0.0.0-ci_x86_64-unknown-linux-gnu.tar.gz* ]] || { echo "unexpected archives: $ARCHIVES" >&2; exit 1; }

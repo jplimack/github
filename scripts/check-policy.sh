@@ -37,7 +37,8 @@ check_runner() {
   while IFS= read -r line; do
     value=${line#*runs-on:}
     value=${value# }
-    [[ ${value} == "${RUNS_ON_INPUT}" ]] || fail "${rel}: reusable workflow hardcodes runs-on: ${value}"
+    # The input itself, or an expression that falls back to it (a per-target runner, for example).
+    [[ ${value} == "${RUNS_ON_INPUT}" || ${value} == *'inputs.runs-on'* ]] || fail "${rel}: reusable workflow hardcodes runs-on: ${value}"
   done < <(grep -E '^[[:space:]]*runs-on:[[:space:]]*[^[:space:]]' "${file}" || true)
 }
 

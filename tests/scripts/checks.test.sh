@@ -128,6 +128,10 @@ assert_status "SHA pin without version comment fails" 1 "${SCRIPTS}/check-policy
 reset_repo && write_reuse permissions ubuntu-latest "@${SHA} # v7.0.1"
 assert_status "hardcoded runner in a reusable workflow fails" 1 "${SCRIPTS}/check-policy.sh"
 assert_contains "names the runner" "${OUT}" "hardcodes runs-on: ubuntu-latest"
+reset_repo && write_reuse permissions "\${{ matrix.runner || inputs.runs-on }}" "@${SHA} # v7.0.1"
+assert_status "an expression that falls back to the runs-on input is allowed" 0 "${SCRIPTS}/check-policy.sh"
+reset_repo && write_reuse permissions "\${{ matrix.runner || 'ubuntu-latest' }}" "@${SHA} # v7.0.1"
+assert_status "an expression with a hardcoded fallback is refused" 1 "${SCRIPTS}/check-policy.sh"
 reset_repo
 assert_status "a test workflow may hardcode its runner" 0 "${SCRIPTS}/check-policy.sh"
 finish

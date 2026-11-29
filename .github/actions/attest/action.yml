@@ -10,7 +10,7 @@ inputs:
     required: false
     default: github,cosign
   subject-path:
-    description: File or glob to attest. Use this or subject-digest.
+    description: File or glob to attest; every matching file becomes a subject. Use this or subject-digest.
     required: false
     default: ''
   subject-name:
@@ -179,14 +179,27 @@ runs:
         BUILD_INPUTS: ${{ inputs.inputs-path }}|${{ inputs.inputs-type }}
       run: |
         script="$ACTION_PATH/../../../scripts/cosign-attest.sh"
-        subject=(--blob "$SUBJECT_PATH")
-        if [[ -n "$IMAGE" ]]; then subject=(--image "$IMAGE"); fi
         if [[ -z "$IMAGE" && -z "$SUBJECT_PATH" ]]; then
-          echo "cosign needs subject-path (a file) or image (name@sha256:digest)" >&2
+          echo "cosign needs subject-path (a file or glob) or image (name@sha256:digest)" >&2
           exit 1
         fi
-        for pair in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
-          path=${pair%%|*}
-          type=${pair#*|}
-          if [[ -n "$path" ]]; then "$script" --predicate "$path" --type "$type" "${subject[@]}"; fi
+        subjects=()
+        if [[ -n "$IMAGE" ]]; then
+          subjects=("--image|$IMAGE")
+        else
+          shopt -s nullglob
+          # shellcheck disable=SC2206 # the glob must expand to every matching file
+          files=($SUBJECT_PATH)
+          for f in "${files[@]}"; do subjects+=("--blob|$f"); done
+          if [[ ${#subjects[@]} -eq 0 ]]; then
+            echo "no file matches $SUBJECT_PATH" >&2
+            exit 1
+          fi
+        fi
+        for subject in "${subjects[@]}"; do
+          for pair in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
+            path=${pair%%|*}
+            type=${pair#*|}
+            if [[ -n "$path" ]]; then "$script" --predicate "$path" --type "$type" "${subject%%|*}" "${subject#*|}"; fi
+          done
         done

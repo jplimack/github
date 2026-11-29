@@ -1,0 +1,46 @@
+name: Test release-artifacts
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  release-artifacts:
+    name: checksums, signs and verifies a directory
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .jp
+          persist-credentials: false
+      - name: Two throwaway files
+        run: |
+          mkdir -p dist
+          echo one > dist/one.txt
+          echo two > dist/two.txt
+      - uses: ./.jp/.github/actions/release-artifacts
+        with:
+          dist: dist
+          source: tests/release-artifacts/source
+          mode: test
+          fail-on-severity: none
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-release-artifacts.yaml
+          signer-digest: ${{ github.workflow_sha }}
+      - name: The checksums were written and the files were signed
+        run: |
+          test -f dist/SHA256SUMS
+          [[ $(wc -l < dist/SHA256SUMS) -eq 2 ]]
+          ls dist/*.sigstore.json > /dev/null

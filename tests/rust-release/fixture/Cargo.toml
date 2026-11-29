@@ -1,0 +1,12 @@
+[package]
+name = "rust-release-fixture"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "fixture"
+path = "src/main.rs"
+
+[dependencies]

@@ -1,0 +1,43 @@
+# verify-attestation
+
+Composite action: verify an artifact's attestations with `gh attestation verify`, pinned to a signer workflow, and enforce policy on what they say. The step fails when anything is not verified.
+
+File: [`.github/actions/verify-attestation`](../.github/actions/verify-attestation/action.yml)
+
+## Usage
+
+```yaml
+- uses: jplimack/github/.github/actions/verify-attestation@v1
+  with:
+    subject: dist/app.tar.gz            # or oci://ghcr.io/owner/image@sha256:...
+    repository: owner/repo
+    signer-workflow: jplimack/github/.github/workflows/oci-publish.yaml
+    signer-digest: <commit sha of that workflow>
+    predicate-types: |
+      https://slsa.dev/provenance/v1
+      https://in-toto.io/attestation/vulns/v0.1
+    fail-on-severity: HIGH
+```
+
+## Inputs and outputs
+
+| Name | Kind | Default | Meaning |
+|---|---|---|---|
+| `subject` | input | required | A file, or `oci://IMAGE@sha256:DIGEST`. |
+| `repository` | input | required | Repository that built the artifact. |
+| `signer-workflow` | input | required | `owner/repo/.github/workflows/file.yaml`. |
+| `signer-digest` | input | empty | Commit SHA of the signer workflow. Strongly recommended. |
+| `predicate-types` | input | provenance | One URI per line; each must be attested. |
+| `fail-on-severity` | input | `CRITICAL` | Fail on vulnerability findings at or above this. `NONE` disables. |
+| `min-approvals` | input | `0` | Fewest approvals the review evidence must show. |
+| `require-pinned-inputs` | input | `false` | Fail if the build inputs are not all pinned. |
+| `retries` | input | `0` | Extra attempts ten seconds apart; a fresh attestation can take a moment. |
+| `result`, `report` | output | | `verified` or `failed`, and a markdown table. |
+
+## Why pin the signer workflow and SHA
+
+See [verifying](verifying.md): the floating `@v1` tag moves, so it cannot be a verification identity.
+
+## How it is tested
+
+`tests/verify-attestation/verify.test.sh` covers signature and policy logic with a fake `gh` (25 assertions). [`test-verify-attestation.yaml`](../.github/workflows/test-verify-attestation.yaml) verifies a real third-party artifact (a GitHub CLI release, which carries SLSA provenance) and proves it fails for another signer and for a predicate that was never attested.

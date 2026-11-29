@@ -1,0 +1,102 @@
+name: Verify attestations
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      subject:
+        description: What to verify. An https:// URL of a file, or oci://IMAGE@sha256:DIGEST for an image or chart. An OCI tag is refused.
+        type: string
+        required: true
+      repository:
+        description: owner/name of the repository that built the artifact.
+        type: string
+        required: true
+      signer-workflow:
+        description: Workflow that signed it, as owner/repo/.github/workflows/file.yaml. Pin the path; never a floating tag.
+        type: string
+        required: true
+      signer-digest:
+        description: Commit SHA of the signer workflow. Strongly recommended.
+        type: string
+        default: ''
+      predicate-types:
+        description: Predicate types that must be attested, one URI per line. Empty verifies SLSA provenance only.
+        type: string
+        default: ''
+      fail-on-severity:
+        description: Fail on vulnerability findings at or above LOW, MEDIUM, HIGH or CRITICAL. NONE disables the policy.
+        type: string
+        default: CRITICAL
+      min-approvals:
+        description: Fewest approvals the review evidence must show.
+        type: number
+        default: 0
+      require-pinned-inputs:
+        description: Fail when the build-inputs predicate lists an input that is not pinned.
+        type: boolean
+        default: false
+      comment:
+        description: On pull requests, post the result as one sticky comment. Needs pull-requests write on the calling job.
+        type: boolean
+        default: true
+    outputs:
+      result:
+        description: verified or failed.
+        value: ${{ jobs.verify.outputs.result }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify attestations
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      result: ${{ steps.verify.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: subject
+        name: Fetch or resolve the subject
+        env:
+          SUBJECT: ${{ inputs.subject }}
+        run: echo "path=$(.jp/scripts/resolve-subject.sh "$SUBJECT" "$RUNNER_TEMP/subject")" >> "$GITHUB_OUTPUT"
+      - id: verify
+        continue-on-error: true
+        uses: ./.jp/.github/actions/verify-attestation
+        with:
+          subject: ${{ steps.subject.outputs.path }}
+          repository: ${{ inputs.repository }}
+          signer-workflow: ${{ inputs.signer-workflow }}
+          signer-digest: ${{ inputs.signer-digest }}
+          predicate-types: ${{ inputs.predicate-types }}
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          min-approvals: ${{ inputs.min-approvals }}
+          require-pinned-inputs: ${{ inputs.require-pinned-inputs }}
+          retries: '3'
+      - name: Comment the result
+        if: always() && inputs.comment && github.event_name == 'pull_request' && steps.verify.outputs.report != ''
+        uses: ./.jp/.github/actions/pr-comment
+        with:
+          key: verify-attestations
+          body: |
+            ### Attestation verification: ${{ steps.verify.outputs.result }}
+
+            ${{ steps.verify.outputs.report }}
+      - name: Fail when verification failed
+        if: steps.verify.outcome != 'success'
+        run: |
+          echo "attestation verification failed, see the job summary" >&2
+          exit 1

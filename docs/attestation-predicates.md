@@ -18,3 +18,29 @@ Type: `https://jplimack.github.io/github/predicates/build-inputs/v1`, produced b
 | `counts` | Totals of workflows, actions, docker images, third-party references and unpinned references. |
 
 Other predicates (SLSA provenance, SBOM, vulnerability scan, review evidence) are added with the attestation actions; see [ADR-0004](adr/ADR-0004-attestation-model.md).
+
+## review-evidence v1
+
+Type: `https://jplimack.github.io/github/predicates/review-evidence/v1`, produced by [`evidence`](evidence.md).
+
+| Field | Meaning |
+|---|---|
+| `repository`, `commit` | What the evidence is for. |
+| `pullRequest` | `number`, `url`, `baseRef`, `mergedAt`, `mergedBy`; `null` when no pull request is associated with the commit. |
+| `approvals` | People whose latest review is an approval: `login`, `submittedAt`. |
+| `requiredApprovals` | Approvals the branch rules require; `null` when the rules could not be read. |
+| `approvalsMet` | Whether `approvals` reaches `requiredApprovals`; `null` when unknown. |
+| `checks` | Each check and its result (`success`, `failure`, `pending`). |
+| `note` | States gaps honestly: no pull request, or a branch that requires no approvals. |
+
+## test-evidence v1
+
+Type: `https://jplimack.github.io/github/predicates/test-evidence/v1`.
+
+| Field | Meaning |
+|---|---|
+| `repository`, `commit`, `runUrl` | What and where. |
+| `stages` | Stage name to result. |
+| `allPassed` | True when every stage is `success` or `skipped`. |
+| `coverage`, `fuzzTime` | Coverage percentage and fuzz time per target; `null` when not measured. |
+| `tools` | Tool name to version. |

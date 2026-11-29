@@ -1,0 +1,192 @@
+name: Attest
+description: Sign an artifact's SLSA build provenance and its evidence (SBOM, vulnerability scan, review, tests, build inputs) to GitHub's attestation store and the public Sigstore log. Refuses to sign outside a push to the default branch, a tag or a release, unless in test mode on a same-repository pull request. Call it from a job of a reusable workflow; a composite action in a caller's job reaches SLSA Build L2 at best.
+inputs:
+  mode:
+    description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
+    required: false
+    default: production
+  backends:
+    description: Comma-separated signing backends, github and/or cosign. cosign signs the evidence predicates with public Sigstore keyless signing and stores OCI attestations in the registry.
+    required: false
+    default: github,cosign
+  subject-path:
+    description: File or glob to attest. Use this or subject-digest.
+    required: false
+    default: ''
+  subject-name:
+    description: Name of the subject, for example ghcr.io/owner/image, when attesting by digest.
+    required: false
+    default: ''
+  subject-digest:
+    description: Digest of the subject as sha256:..., when attesting by digest.
+    required: false
+    default: ''
+  image:
+    description: OCI reference name@sha256:digest for cosign to attach attestations to. Needed for cosign with a digest subject.
+    required: false
+    default: ''
+  push-to-registry:
+    description: Push the GitHub attestation to the registry, for container images.
+    required: false
+    default: 'false'
+  provenance:
+    description: Sign SLSA build provenance.
+    required: false
+    default: 'true'
+  sbom-path:
+    description: SBOM file to attest. Empty skips it.
+    required: false
+    default: ''
+  sbom-type:
+    description: Predicate type of the SBOM.
+    required: false
+    default: https://spdx.dev/Document/v2.3
+  vuln-path:
+    description: Vulnerability predicate file (the vuln-scan action's predicate-path). Empty skips it.
+    required: false
+    default: ''
+  vuln-type:
+    description: Predicate type of the vulnerability predicate.
+    required: false
+    default: https://in-toto.io/attestation/vulns/v0.1
+  review-path:
+    description: Review-evidence predicate file (the evidence action's review-path). Empty skips it.
+    required: false
+    default: ''
+  review-type:
+    description: Predicate type of the review evidence.
+    required: false
+    default: https://jplimack.github.io/github/predicates/review-evidence/v1
+  test-path:
+    description: Test-evidence predicate file. Empty skips it.
+    required: false
+    default: ''
+  test-type:
+    description: Predicate type of the test evidence.
+    required: false
+    default: https://jplimack.github.io/github/predicates/test-evidence/v1
+  inputs-path:
+    description: build-inputs predicate file. Empty skips it.
+    required: false
+    default: ''
+  inputs-type:
+    description: Predicate type of the build inputs.
+    required: false
+    default: https://jplimack.github.io/github/predicates/build-inputs/v1
+  token:
+    description: Token for the attestation API.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Check that this run may sign
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        REPOSITORY: ${{ github.repository }}
+        HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        MODE: ${{ inputs.mode }}
+        SUBJECT_PATH: ${{ inputs.subject-path }}
+        SUBJECT_DIGEST: ${{ inputs.subject-digest }}
+      run: |
+        "$ACTION_PATH/../../../scripts/attest-guard.sh"
+        if [[ -z "${SUBJECT_PATH}${SUBJECT_DIGEST}" ]]; then
+          echo "error: give subject-path or subject-digest" >&2
+          exit 1
+        fi
+    - name: SLSA build provenance
+      if: inputs.provenance == 'true' && contains(inputs.backends, 'github')
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        github-token: ${{ inputs.token }}
+    - name: SBOM
+      if: inputs.sbom-path != '' && contains(inputs.backends, 'github')
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        predicate-type: ${{ inputs.sbom-type }}
+        predicate-path: ${{ inputs.sbom-path }}
+        github-token: ${{ inputs.token }}
+    - name: Vulnerability scan
+      if: inputs.vuln-path != '' && contains(inputs.backends, 'github')
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        predicate-type: ${{ inputs.vuln-type }}
+        predicate-path: ${{ inputs.vuln-path }}
+        github-token: ${{ inputs.token }}
+    - name: Review evidence
+      if: inputs.review-path != '' && contains(inputs.backends, 'github')
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        predicate-type: ${{ inputs.review-type }}
+        predicate-path: ${{ inputs.review-path }}
+        github-token: ${{ inputs.token }}
+    - name: Test evidence
+      if: inputs.test-path != '' && contains(inputs.backends, 'github')
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        predicate-type: ${{ inputs.test-type }}
+        predicate-path: ${{ inputs.test-path }}
+        github-token: ${{ inputs.token }}
+    - name: Build inputs
+      if: inputs.inputs-path != '' && contains(inputs.backends, 'github')
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ inputs.subject-path }}
+        subject-name: ${{ inputs.subject-name }}
+        subject-digest: ${{ inputs.subject-digest }}
+        push-to-registry: ${{ inputs.push-to-registry }}
+        predicate-type: ${{ inputs.inputs-type }}
+        predicate-path: ${{ inputs.inputs-path }}
+        github-token: ${{ inputs.token }}
+    - name: Install cosign
+      if: contains(inputs.backends, 'cosign')
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - name: Sign the evidence with cosign (public Sigstore)
+      if: contains(inputs.backends, 'cosign')
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SUBJECT_PATH: ${{ inputs.subject-path }}
+        IMAGE: ${{ inputs.image }}
+        SBOM: ${{ inputs.sbom-path }}|${{ inputs.sbom-type }}
+        VULN: ${{ inputs.vuln-path }}|${{ inputs.vuln-type }}
+        REVIEW: ${{ inputs.review-path }}|${{ inputs.review-type }}
+        TESTS: ${{ inputs.test-path }}|${{ inputs.test-type }}
+        BUILD_INPUTS: ${{ inputs.inputs-path }}|${{ inputs.inputs-type }}
+      run: |
+        script="$ACTION_PATH/../../../scripts/cosign-attest.sh"
+        subject=(--blob "$SUBJECT_PATH")
+        if [[ -n "$IMAGE" ]]; then subject=(--image "$IMAGE"); fi
+        if [[ -z "$IMAGE" && -z "$SUBJECT_PATH" ]]; then
+          echo "cosign needs subject-path (a file) or image (name@sha256:digest)" >&2
+          exit 1
+        fi
+        for pair in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
+          path=${pair%%|*}
+          type=${pair#*|}
+          if [[ -n "$path" ]]; then "$script" --predicate "$path" --type "$type" "${subject[@]}"; fi
+        done

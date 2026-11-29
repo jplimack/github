@@ -1,0 +1,89 @@
+name: Evidence
+description: Collect the review-evidence predicate (the pull request, who merged it, who approved it, the required approvals, the checks) and optionally a test-evidence predicate, ready for the attest action.
+inputs:
+  repository:
+    description: owner/name of the repository. Defaults to the running repository.
+    required: false
+    default: ${{ github.repository }}
+  sha:
+    description: Commit to collect evidence for. Defaults to the running commit.
+    required: false
+    default: ${{ github.sha }}
+  review:
+    description: Collect the review-evidence predicate.
+    required: false
+    default: 'true'
+  stages:
+    description: Stage results for the test-evidence predicate, one name=result per line (for example test=success). Empty skips test evidence.
+    required: false
+    default: ''
+  coverage:
+    description: Coverage percentage for the test-evidence predicate.
+    required: false
+    default: ''
+  fuzz-time:
+    description: Fuzz time per target for the test-evidence predicate.
+    required: false
+    default: ''
+  tools:
+    description: Tool versions for the test-evidence predicate, one name=version per line.
+    required: false
+    default: ''
+  output-directory:
+    description: Directory the predicate files are written to.
+    required: false
+    default: ${{ runner.temp }}/evidence
+  token:
+    description: Token that can read the repository's pull requests and branch rules.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  review-path:
+    description: Review-evidence predicate file. Empty when review is false.
+    value: ${{ steps.collect.outputs.review-path }}
+  review-type:
+    description: Predicate type URI for the review-evidence file.
+    value: ${{ steps.collect.outputs.review-type }}
+  test-path:
+    description: Test-evidence predicate file. Empty when no stages were given.
+    value: ${{ steps.collect.outputs.test-path }}
+  test-type:
+    description: Predicate type URI for the test-evidence file.
+    value: ${{ steps.collect.outputs.test-type }}
+runs:
+  using: composite
+  steps:
+    - id: collect
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        REPO: ${{ inputs.repository }}
+        SHA: ${{ inputs.sha }}
+        REVIEW: ${{ inputs.review }}
+        STAGES: ${{ inputs.stages }}
+        COVERAGE: ${{ inputs.coverage }}
+        FUZZ_TIME: ${{ inputs.fuzz-time }}
+        TOOLS: ${{ inputs.tools }}
+        OUT_DIR: ${{ inputs.output-directory }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        scripts="$ACTION_PATH/../../../scripts"
+        mkdir -p "$OUT_DIR"
+        {
+          echo "review-type=$("$scripts/collect-review-evidence.sh" --print-type)"
+          echo "test-type=$("$scripts/collect-test-evidence.sh" --print-type)"
+        } >> "$GITHUB_OUTPUT"
+        if [[ "$REVIEW" == true ]]; then
+          "$scripts/collect-review-evidence.sh" --repo "$REPO" --sha "$SHA" > "$OUT_DIR/review-evidence.json"
+          echo "review-path=$OUT_DIR/review-evidence.json" >> "$GITHUB_OUTPUT"
+        fi
+        if [[ -n "$STAGES" ]]; then
+          flags=(--repo "$REPO" --sha "$SHA" --run-url "$RUN_URL")
+          while IFS= read -r line; do if [[ -n "$line" ]]; then flags+=(--stage "$line"); fi; done <<<"$STAGES"
+          while IFS= read -r line; do if [[ -n "$line" ]]; then flags+=(--tool "$line"); fi; done <<<"$TOOLS"
+          if [[ -n "$COVERAGE" ]]; then flags+=(--coverage "$COVERAGE"); fi
+          if [[ -n "$FUZZ_TIME" ]]; then flags+=(--fuzz-time "$FUZZ_TIME"); fi
+          "$scripts/collect-test-evidence.sh" "${flags[@]}" > "$OUT_DIR/test-evidence.json"
+          echo "test-path=$OUT_DIR/test-evidence.json" >> "$GITHUB_OUTPUT"
+        fi

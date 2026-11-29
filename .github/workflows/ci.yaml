@@ -28,6 +28,10 @@ jobs:
       helm-lint: ${{ steps.areas.outputs.helm-lint }}
       rust-ci: ${{ steps.areas.outputs.rust-ci }}
       rust-setup: ${{ steps.areas.outputs.rust-setup }}
+      attest: ${{ steps.areas.outputs.attest }}
+      evidence: ${{ steps.areas.outputs.evidence }}
+      verify-attestation: ${{ steps.areas.outputs.verify-attestation }}
+      verify-attestations: ${{ steps.areas.outputs.verify-attestations }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       node-ci: ${{ steps.areas.outputs.node-ci }}
       node-setup: ${{ steps.areas.outputs.node-setup }}
@@ -221,6 +225,44 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust-ci == 'true'
     uses: ./.github/workflows/test-rust-ci.yaml
+  test-attest:
+    name: Test attest
+    needs: changes
+    if: needs.changes.outputs.attest == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-attest.yaml
+
+  test-evidence:
+    name: Test evidence
+    needs: changes
+    if: needs.changes.outputs.evidence == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-evidence.yaml
+
+  test-verify-attestation:
+    name: Test verify-attestation
+    needs: changes
+    if: needs.changes.outputs.verify-attestation == 'true'
+    uses: ./.github/workflows/test-verify-attestation.yaml
+
+  test-verify-attestations:
+    name: Test verify-attestations
+    needs: changes
+    if: needs.changes.outputs.verify-attestations == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test-verify-attestations.yaml
 
   test-lint:
     name: Test lint
@@ -290,6 +332,10 @@ jobs:
       - test-helm-lint
       - test-rust-ci
       - test-rust-setup
+      - test-attest
+      - test-evidence
+      - test-verify-attestation
+      - test-verify-attestations
       - test-build-inputs
       - test-run-tool
       - test-tool-cache

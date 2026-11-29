@@ -42,11 +42,6 @@ assert_eq "hadolint default" "--no-color " "$(args hadolint .)"
 assert_eq "gitleaks history range" "git --no-banner --no-color --redact --verbose --log-opts=a..b . " "$(args gitleaks . true a..b)"
 assert_eq "gitleaks tree scan" "dir --no-banner --no-color --redact --verbose --config ./g.toml . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks . false)"
 
-echo "findings"
-OUT=$(printf '{"findings-shfmt":"true","findings-yamllint":"false","findings-shellcheck":"true","other":"true"}' | "${TOOL}" findings)
-assert_eq "linters with findings are listed" "shellcheck,shfmt" "${OUT}"
-OUT=$(printf '{}' | "${TOOL}" findings)
-assert_eq "no outputs means no findings" "" "${OUT}"
 
 echo "files"
 REPO="${TMP}/repo"

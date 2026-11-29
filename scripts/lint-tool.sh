@@ -3,15 +3,13 @@
 #   lint-tool.sh plan <comma list>                      JSON array of the selected linters
 #   lint-tool.sh meta <linter>                          tool, entrypoint, takes-files, findings-exit (tab separated)
 #   lint-tool.sh args <linter> <workdir> [history range] arguments before the files, one per line
-#   lint-tool.sh findings                               reads a job-outputs JSON on stdin, prints the linters with findings
 # A linter's config path comes from the environment variable LINT_CONFIG_<LINTER> (dashes become underscores).
 set -euo pipefail
 
 readonly LINTERS=(shellcheck shfmt yamllint hadolint markdownlint gitleaks editorconfig-checker)
-readonly FINDINGS_PREFIX=findings-
 
 usage() {
-  sed -n '2,7p' "${BASH_SOURCE[0]}" >&2
+  sed -n '2,6p' "${BASH_SOURCE[0]}" >&2
 }
 
 die() {
@@ -106,10 +104,6 @@ cmd_args() {
   esac
 }
 
-cmd_findings() {
-  jq -r --arg p "${FINDINGS_PREFIX}" 'to_entries | map(select(.key | startswith($p)) | select(.value == "true") | .key[($p | length):]) | sort | join(",")'
-}
-
 main() {
   local sub=${1:-}
   [[ $# -gt 0 ]] && shift
@@ -117,7 +111,6 @@ main() {
     plan) cmd_plan "$@" ;;
     meta) cmd_meta "$@" ;;
     args) cmd_args "$@" ;;
-    findings) cmd_findings ;;
     *) usage; return 2 ;;
   esac
 }

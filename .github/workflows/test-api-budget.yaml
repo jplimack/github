@@ -1,0 +1,37 @@
+name: Test api-budget
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  api-budget:
+    name: api-budget reports the rate limit
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/api-budget
+        with:
+          phase: start
+      - name: Spend one real call
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY" --jq .full_name
+      - id: end
+        uses: ./.github/actions/api-budget
+        with:
+          phase: end
+          calls: '1'
+      - name: The report ran
+        env:
+          REMAINING: ${{ steps.end.outputs.remaining }}
+        run: |
+          if [[ -z "$REMAINING" ]]; then
+            echo "api-budget produced no remaining output" >&2
+            exit 1
+          fi

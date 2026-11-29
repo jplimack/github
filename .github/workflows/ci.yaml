@@ -18,6 +18,7 @@ jobs:
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     outputs:
+      api-budget: ${{ steps.areas.outputs.api-budget }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
       renovate: ${{ steps.areas.outputs.renovate }}
@@ -109,6 +110,12 @@ jobs:
     if: needs.changes.outputs.go-ci == 'true'
     uses: ./.github/workflows/test-go-ci.yaml
 
+  test-api-budget:
+    name: Test api-budget
+    needs: changes
+    if: needs.changes.outputs.api-budget == 'true'
+    uses: ./.github/workflows/test-api-budget.yaml
+
   test-pr-comment:
     name: Test pr-comment
     needs: changes
@@ -129,6 +136,7 @@ jobs:
       - pr-title
       - renovate-config
       - test-go-ci
+      - test-api-budget
       - test-pr-comment
     runs-on: ubicloud-standard-2
     timeout-minutes: 5

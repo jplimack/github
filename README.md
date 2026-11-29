@@ -14,6 +14,7 @@ jobs:
 
 | Name | Kind | Docs |
 |---|---|---|
+| actionlint | Reusable workflow | [docs/actionlint.md](docs/actionlint.md) |
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |

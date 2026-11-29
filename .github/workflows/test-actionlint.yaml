@@ -1,0 +1,72 @@
+name: Test actionlint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    name: a clean workflow passes
+    uses: ./.github/workflows/actionlint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      config: shared
+      paths: tests/actionlint/clean/workflow.yaml
+
+  broken:
+    name: a broken workflow is reported
+    uses: ./.github/workflows/actionlint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      config: shared
+      paths: tests/actionlint/broken/workflow.yaml
+      fail-on-findings: false
+
+  broken-verdict:
+    name: the findings are reported through the output
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    needs: broken
+    steps:
+      - env:
+          FOUND: ${{ needs.broken.outputs.has-findings }}
+        run: '[[ "$FOUND" == true ]] || { echo "expected findings, got $FOUND" >&2; exit 1; }'
+
+  custom-runner-shared:
+    name: a custom runner label is a finding with the shared config
+    uses: ./.github/workflows/actionlint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      config: shared
+      paths: tests/actionlint/custom-runner/workflow.yaml
+      fail-on-findings: false
+
+  custom-runner-merged:
+    name: the local label is accepted when merged
+    uses: ./.github/workflows/actionlint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      config: merged
+      local-config-path: tests/actionlint/custom-runner/actionlint.yaml
+      paths: tests/actionlint/custom-runner/workflow.yaml
+
+  custom-runner-local:
+    name: the local label is accepted with the local config alone
+    uses: ./.github/workflows/actionlint.yaml
+    with:
+      runs-on: ubuntu-latest
+      config: local
+      local-config-path: tests/actionlint/custom-runner/actionlint.yaml
+      paths: tests/actionlint/custom-runner/workflow.yaml
+
+  verdicts:
+    name: the shared config alone rejects the custom label
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    needs: [custom-runner-shared]
+    steps:
+      - env:
+          FOUND: ${{ needs.custom-runner-shared.outputs.has-findings }}
+        run: '[[ "$FOUND" == true ]] || { echo "expected findings, got $FOUND" >&2; exit 1; }'

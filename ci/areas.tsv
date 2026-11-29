@@ -1,3 +1,6 @@
+actionlint	.github/workflows/actionlint.yaml
+actionlint	.github/workflows/test-actionlint.yaml
+actionlint	tests/actionlint/*
 api-budget	.github/actions/api-budget/*
 api-budget	.github/workflows/test-api-budget.yaml
 api-budget	tests/api-budget/*

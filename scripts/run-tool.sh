@@ -19,6 +19,7 @@ usage: run-tool.sh --lock <file> --tool <name> [options] [-- tool args...]
   --entrypoint PATH   override the image entrypoint
   --log FILE          also write the tool output to FILE
   --summary           append the tool output to the job summary
+  --annotate          turn file:line:col: findings in the output into error annotations
 EOF
 }
 
@@ -71,7 +72,7 @@ record_use() {
 }
 
 main() {
-  local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false
+  local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false annotate=false
   while [[ $# -gt 0 ]]; do
     case $1 in
       --lock) lock=${2:?--lock needs a value}; shift 2 ;;
@@ -82,6 +83,7 @@ main() {
       --entrypoint) entrypoint=${2:?--entrypoint needs a value}; shift 2 ;;
       --log) log=${2:?--log needs a value}; shift 2 ;;
       --summary) summary=true; shift ;;
+      --annotate) annotate=true; shift ;;
       --) shift; break ;;
       *) usage; return 2 ;;
     esac
@@ -111,7 +113,7 @@ main() {
   [[ -z ${entrypoint} ]] || args+=(--entrypoint "${entrypoint}")
   args+=("${ref}" "$@")
 
-  if [[ -z ${log} && ${summary} == true ]]; then
+  if [[ -z ${log} && (${summary} == true || ${annotate} == true) ]]; then
     TMP_LOG=$(mktemp)
     trap 'rm -f "${TMP_LOG}"' EXIT
     log=${TMP_LOG}
@@ -125,6 +127,8 @@ main() {
   else
     docker "${args[@]}" || status=$?
   fi
+  [[ ${annotate} == true ]] && "${SCRIPT_DIR}/annotate.sh" <"${log}"
+  [[ -z ${GITHUB_OUTPUT:-} ]] || echo "exit-code=${status}" >>"${GITHUB_OUTPUT}"
   record_use "${tool}" "${image}" "${digest}" "${status}" "${log}" "${summary}"
   return "${status}"
 }

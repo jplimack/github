@@ -1,0 +1,10 @@
+name: Custom runner
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: fixture-runner
+    timeout-minutes: 5
+    steps:
+      - run: echo "hello"

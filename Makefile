@@ -1,10 +1,10 @@
-ACTIONLINT_VERSION ?= 1.7.11
+ACTIONLINT_VERSION ?= 1.7.12
 RENOVATE_VERSION ?= 45.4.0
 GO ?= go
 NPX ?= npx
 
 .DEFAULT_GOAL := help
-.PHONY: help lint-install lint test check check-tests check-policy check-docs validate-renovate
+.PHONY: help lint-install lint lint-actions lint-shell test check check-tests check-policy check-docs validate-renovate
 
 ## Help
 help: ## Show this help
@@ -16,8 +16,12 @@ lint-install: ## Install actionlint if missing; shellcheck must already be prese
 	command -v actionlint >/dev/null 2>&1 || $(GO) install github.com/rhysd/actionlint/cmd/actionlint@v$(ACTIONLINT_VERSION)
 	command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck is required (brew install shellcheck)" >&2; exit 1; }
 
-lint: ## Run actionlint on workflows and shellcheck on shell scripts
+lint: lint-actions lint-shell ## Run actionlint on workflows and shellcheck on shell scripts
+
+lint-actions: ## Run actionlint with .github/actionlint.yaml (CI runs the same config through the actionlint workflow)
 	actionlint
+
+lint-shell: ## Run shellcheck on the shell scripts
 	find scripts tests .github/actions -name '*.sh' -print0 | xargs -0 shellcheck
 
 validate-renovate: ## Validate renovate.json

@@ -31,8 +31,10 @@ steps:
 | `network` | input | `false` | Allow network. Default is `--network none`. |
 | `entrypoint` | input | image default | Override the entrypoint, for images that bundle several tools. |
 | `summary` | input | `false` | Append the tool output to the job summary (first 200 lines). |
+| `annotate` | input | `false` | Turn `file:line:col: message` lines in the output into error annotations. |
 | `log-file` | input | empty | Also write the output to this file. |
 | `lock-file` | input | this repo's lock | Use your own lock file with the same format. |
+| `exit-code` | output | | The tool's exit code; with `continue-on-error` it tells findings from infrastructure failures. |
 | `image`, `digest` | output | | What ran. Set before the tool starts, so they exist after a failure. |
 
 The step's exit code is the tool's exit code.

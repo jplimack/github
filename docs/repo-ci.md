@@ -7,7 +7,9 @@
 | Job | Runs | When |
 |---|---|---|
 | Detect changes | `scripts/changes.sh` over `ci/areas.tsv` | always |
-| Lint | `make lint-install lint` | always |
+| Lint | `make lint-shell` | always |
+| actionlint | [`actionlint.yaml`](../.github/workflows/actionlint.yaml) with the shared config | always |
+| Test actionlint | [`test-actionlint.yaml`](../.github/workflows/test-actionlint.yaml) | `actionlint` area changed |
 | Repo checks | `make check` | always |
 | Script tests | `make test` | always |
 | Conventional commits | [`conventional-commits.yaml`](../.github/workflows/conventional-commits.yaml) | pull requests |

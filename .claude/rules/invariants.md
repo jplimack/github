@@ -10,3 +10,7 @@ and stop rather than work around it.
 - **Third-party `uses:` are SHA-pinned** with a `# vX.Y.Z` comment; local/own-release refs use tags.
 - **Least privilege.** Every workflow declares top-level `permissions:` (default `contents: read`); no secrets in the repo.
 - **Conventional PR titles.** Squash-merge titles are conventional commits, since release-please reads them.
+- **DRY.** Reuse follows `dry.md`; no logic or pin exists twice.
+- **Attested artifacts.** Everything published carries the attestations in `slsa.md`, signed from a reusable workflow.
+- **Inputs are in the signature.** Every artifact's attestations include a `build-inputs` predicate naming every action, workflow and tool that built it by digest; this repo's own releases are attested.
+- **Verify before consume.** Attestations are checked with `verify-attestation` against the signer workflow path and SHA.

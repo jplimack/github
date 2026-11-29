@@ -22,6 +22,7 @@ jobs:
 
 | Topic | Docs |
 |---|---|
+| Toolchain contract (shared stage and input names) | [docs/toolchain-contract.md](docs/toolchain-contract.md) |
 | Runners and the `runs-on` input | [docs/runners.md](docs/runners.md) |
 | Release process and version tags | [docs/release-process.md](docs/release-process.md) |
 | Repository CI and the `ci-gate` check | [docs/repo-ci.md](docs/repo-ci.md) |

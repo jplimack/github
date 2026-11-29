@@ -1,3 +1,8 @@
 self-hosted-runner:
   labels:
     - ubicloud-standard-2
+paths:
+  # actionlint predates the job.workflow_repository and job.workflow_sha contexts (ADR-0005).
+  .github/workflows/**/*.yaml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type'

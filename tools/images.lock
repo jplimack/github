@@ -3,3 +3,5 @@
 # verify is none, gh-attestation:<owner> or cosign:<issuer>=<identity-regexp>; run-tool checks it before running.
 # Renovate rewrites the digest and the tag together. Vetting notes live in docs/run-tool.md.
 actionlint rhysd/actionlint sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 none # renovate: datasource=docker depName=rhysd/actionlint tag=1.7.12
+syft ghcr.io/anchore/syft sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a none # renovate: datasource=docker depName=ghcr.io/anchore/syft tag=v1.57.2
+trivy ghcr.io/aquasecurity/trivy sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb cosign:https://token.actions.githubusercontent.com=^https://github\.com/aquasecurity/trivy/ # renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy tag=0.76.2

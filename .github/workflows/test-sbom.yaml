@@ -1,0 +1,39 @@
+name: Test sbom
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    name: sbom writes SPDX and CycloneDX documents
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: spdx
+        uses: ./.github/actions/sbom
+        with:
+          target: tests/sbom/fixture
+          output: spdx.json
+      - id: cdx
+        uses: ./.github/actions/sbom
+        with:
+          target: tests/sbom/fixture
+          format: cyclonedx-json
+          output: cdx.json
+      - name: Both documents list the fixture dependency
+        env:
+          SPDX_SHA: ${{ steps.spdx.outputs.sha256 }}
+          TOOL: ${{ steps.spdx.outputs.tool-image }}
+        run: |
+          test "$(jq -r '.spdxVersion' spdx.json | cut -c1-5)" = "SPDX-"
+          jq -e '[.packages[].name] | index("lodash")' spdx.json
+          test "$(jq -r '.bomFormat' cdx.json)" = "CycloneDX"
+          jq -e '[.components[].name] | index("lodash")' cdx.json
+          test "$(sha256sum spdx.json | cut -d' ' -f1)" = "$SPDX_SHA"
+          [[ "$TOOL" == *@sha256:* ]]

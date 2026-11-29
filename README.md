@@ -21,6 +21,9 @@ jobs:
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
 | tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |
+| sbom | Composite action | [docs/sbom.md](docs/sbom.md) |
+| self-checkout | Composite action | [docs/self-checkout.md](docs/self-checkout.md) |
+| vuln-scan | Composite action | [docs/vuln-scan.md](docs/vuln-scan.md) |
 
 ### Project
 

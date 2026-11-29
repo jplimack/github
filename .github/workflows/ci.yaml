@@ -26,6 +26,9 @@ jobs:
       renovate: ${{ steps.areas.outputs.renovate }}
       run-tool: ${{ steps.areas.outputs.run-tool }}
       tool-cache: ${{ steps.areas.outputs.tool-cache }}
+      sbom: ${{ steps.areas.outputs.sbom }}
+      self-checkout: ${{ steps.areas.outputs.self-checkout }}
+      vuln-scan: ${{ steps.areas.outputs.vuln-scan }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,6 +155,24 @@ jobs:
     if: needs.changes.outputs.tool-cache == 'true'
     uses: ./.github/workflows/test-tool-cache.yaml
 
+  test-self-checkout:
+    name: Test self-checkout
+    needs: changes
+    if: needs.changes.outputs.self-checkout == 'true'
+    uses: ./.github/workflows/test-self-checkout.yaml
+
+  test-sbom:
+    name: Test sbom
+    needs: changes
+    if: needs.changes.outputs.sbom == 'true'
+    uses: ./.github/workflows/test-sbom.yaml
+
+  test-vuln-scan:
+    name: Test vuln-scan
+    needs: changes
+    if: needs.changes.outputs.vuln-scan == 'true'
+    uses: ./.github/workflows/test-vuln-scan.yaml
+
   ci-gate:
     name: ci-gate
     if: always()
@@ -170,6 +191,9 @@ jobs:
       - test-pr-comment
       - test-run-tool
       - test-tool-cache
+      - test-self-checkout
+      - test-sbom
+      - test-vuln-scan
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:

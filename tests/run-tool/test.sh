@@ -49,6 +49,10 @@ args() { tr '\n' ' ' <"${TMP}/docker.args"; }
 echo "lock-lookup"
 assert_status "ref is image@digest" 0 "${LOOKUP}" "${LOCK}" demo
 assert_eq "ref value" "example/demo@${DIGEST}" "${OUT}"
+assert_status "field tag reads the renovate comment" 0 "${LOOKUP}" --field tag "${LOCK}" demo
+assert_eq "tag" "1.0" "${OUT}"
+assert_status "field tag without a comment is unknown" 0 "${LOOKUP}" --field tag "${LOCK}" signed
+assert_eq "unknown tag" "unknown" "${OUT}"
 assert_status "field digest" 0 "${LOOKUP}" --field digest "${LOCK}" demo
 assert_eq "digest value" "${DIGEST}" "${OUT}"
 assert_status "unknown tool fails" 1 "${LOOKUP}" "${LOCK}" nope
@@ -98,6 +102,10 @@ assert_contains "summary has the output" "$(cat "${TMP}/summary")" "fake tool ou
 FAKE_DOCKER_STATUS=1 FAKE_OUTPUT='a.yaml:1:2: oops' GITHUB_OUTPUT="${TMP}/out" assert_status "annotate keeps the tool exit code" 1 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --annotate
 assert_contains "finding becomes an annotation" "${OUT}" "::error file=a.yaml,line=1,col=2::oops"
 assert_contains "exit code output" "$(cat "${TMP}/out")" "exit-code=1"
+assert_status "extra mounts and env pass-through" 0 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --mount /host/out:/out --mount /host/cache:/cache:ro --env TRIVY_USERNAME
+assert_contains "extra mount" "$(args)" "--volume /host/out:/out "
+assert_contains "extra read-only mount" "$(args)" "--volume /host/cache:/cache:ro"
+assert_contains "env name is passed" "$(args)" "--env TRIVY_USERNAME"
 
 echo "verification"
 assert_status "gh attestation is verified" 0 "${RUN}" --lock "${LOCK}" --tool signed --workspace "${TMP}/ws"

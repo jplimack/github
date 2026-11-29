@@ -1,0 +1,33 @@
+name: Test self-checkout
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  self-checkout:
+    name: self-checkout puts this repo at the running commit in .jp
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: jp
+        uses: ./.github/actions/self-checkout
+      - name: The checkout is the running commit and holds the actions
+        env:
+          GOT_SHA: ${{ steps.jp.outputs.sha }}
+          GOT_REPO: ${{ steps.jp.outputs.repository }}
+          WANT_SHA: ${{ github.sha }}
+          WANT_REPO: ${{ github.repository }}
+          # actionlint does not know job.workflow_sha yet, so workflows read it this way.
+          INLINE_SHA: ${{ fromJSON(toJSON(job)).workflow_sha }}
+        run: |
+          test "$GOT_SHA" = "$WANT_SHA"
+          test "$GOT_REPO" = "$WANT_REPO"
+          test "$INLINE_SHA" = "$WANT_SHA"
+          test "$(git -C .jp rev-parse HEAD)" = "$WANT_SHA"
+          test -f .jp/.github/actions/self-checkout/action.yml

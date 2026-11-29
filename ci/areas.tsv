@@ -21,6 +21,17 @@ run-tool	tools/images.lock
 tool-cache	.github/actions/tool-cache/*
 tool-cache	.github/workflows/test-tool-cache.yaml
 tool-cache	tests/tool-cache/*
+sbom	.github/actions/sbom/*
+sbom	.github/workflows/test-sbom.yaml
+sbom	tests/sbom/*
+sbom	tools/images.lock
+self-checkout	.github/actions/self-checkout/*
+self-checkout	.github/workflows/test-self-checkout.yaml
+self-checkout	tests/self-checkout/*
+vuln-scan	.github/actions/vuln-scan/*
+vuln-scan	.github/workflows/test-vuln-scan.yaml
+vuln-scan	tests/vuln-scan/*
+vuln-scan	tools/images.lock
 shared	Makefile
 shared	.shellcheckrc
 shared	.github/actionlint.yaml

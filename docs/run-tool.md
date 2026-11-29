@@ -41,7 +41,7 @@ The step's exit code is the tool's exit code.
 
 ## What the container gets
 
-`docker run --rm --cap-drop ALL --security-opt no-new-privileges --read-only --pids-limit 512 --network none --user <runner uid:gid> --tmpfs /tmp --env HOME=/tmp --volume <workspace>:/work:ro`. Write access and network are opt-in per call.
+`docker run --rm --cap-drop ALL --security-opt no-new-privileges --read-only --pids-limit 512 --network none --user <runner uid:gid> --tmpfs /tmp --env HOME=/tmp --volume <workspace>:/work:ro`. Write access and network are opt-in per call. `scripts/run-tool.sh` (not the composite action) also takes repeatable `--mount host:container[:ro]` and `--env NAME`, used by `vuln-scan` for its output directory, database cache and registry credentials.
 
 Each call appends a line to the job summary and a `tool<TAB>image<TAB>digest` row to `$RUNNER_TEMP/jp-tools-used.tsv`, which `build-inputs` reads to record tool digests.
 
@@ -58,6 +58,8 @@ Rule: official upstream images only, pinned by digest. Each image is checked for
 | Tool | Image | Publisher | Signed or attested | Updated | Verdict |
 |---|---|---|---|---|---|
 | actionlint 1.7.12 | `rhysd/actionlint` | the tool's author (linked from the upstream README) | BuildKit provenance and SBOM in the index; no cosign signature, no GitHub attestation | 2026-03-30 | accepted, pinned by digest, `verify: none` |
+| syft v1.57.2 | `ghcr.io/anchore/syft` | Anchore, the tool's author | none: no cosign signature on the index or tag, no GitHub attestation (checked 2026-11-29) | current release | accepted, pinned by digest, `verify: none` |
+| trivy 0.76.2 | `ghcr.io/aquasecurity/trivy` | Aqua Security, the tool's author | cosign keyless signature from `github.com/aquasecurity/trivy` workflows, verified 2026-11-29 | current release | accepted, `verify: cosign:` |
 
 ## Caching
 

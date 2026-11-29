@@ -20,6 +20,8 @@ usage: run-tool.sh --lock <file> --tool <name> [options] [-- tool args...]
   --log FILE          also write the tool output to FILE
   --summary           append the tool output to the job summary
   --annotate          turn file:line:col: findings in the output into error annotations
+  --mount SPEC        extra docker volume host:container[:ro] (repeatable), for caches and output dirs
+  --env NAME          pass environment variable NAME through (repeatable), for registry credentials
 EOF
 }
 
@@ -73,6 +75,7 @@ record_use() {
 
 main() {
   local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false annotate=false
+  local extra=()
   while [[ $# -gt 0 ]]; do
     case $1 in
       --lock) lock=${2:?--lock needs a value}; shift 2 ;;
@@ -84,6 +87,8 @@ main() {
       --log) log=${2:?--log needs a value}; shift 2 ;;
       --summary) summary=true; shift ;;
       --annotate) annotate=true; shift ;;
+      --mount) extra+=(--volume "${2:?--mount needs a value}"); shift 2 ;;
+      --env) extra+=(--env "${2:?--env needs a value}"); shift 2 ;;
       --) shift; break ;;
       *) usage; return 2 ;;
     esac
@@ -110,6 +115,7 @@ main() {
     --pids-limit "${PIDS_LIMIT}" --network "${net}" --user "$(id -u):$(id -g)"
     --tmpfs "${CONTAINER_TMP}:rw,mode=1777" --env "HOME=${CONTAINER_TMP}"
     --volume "${mount}" --workdir "${CONTAINER_WORKDIR}")
+  args+=("${extra[@]+"${extra[@]}"}")
   [[ -z ${entrypoint} ]] || args+=(--entrypoint "${entrypoint}")
   args+=("${ref}" "$@")
 

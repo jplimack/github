@@ -1,0 +1,101 @@
+name: Vulnerability scan
+description: Scan a workspace path or a digest-pinned image with the official Trivy image (pinned in tools/images.lock), write JSON, SARIF and an in-toto vulnerability predicate, and fail at or above a severity. The Trivy database is cached with a daily key unless cache-db is false. Does not sign.
+inputs:
+  target:
+    description: Workspace path (kind fs) or image reference pinned by digest, name@sha256:... (kind image). Tags are refused.
+    required: true
+  kind:
+    description: fs or image.
+    required: false
+    default: fs
+  fail-on-severity:
+    description: Fail when a finding is at or above this severity (UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL) or never with none.
+    required: false
+    default: CRITICAL
+  cache-db:
+    description: Cache the Trivy vulnerability database with a daily key. Set false in any job that signs an artifact, because a poisoned cache could hide findings.
+    required: false
+    default: 'true'
+  output-dir:
+    description: Directory for trivy.json, trivy.sarif and predicate.json.
+    required: false
+    default: ${{ runner.temp }}/vuln-scan
+outputs:
+  json-path:
+    description: Trivy JSON report with every finding.
+    value: ${{ steps.report.outputs.json-path }}
+  sarif-path:
+    description: SARIF report, ready for upload to code scanning.
+    value: ${{ steps.report.outputs.sarif-path }}
+  predicate-path:
+    description: in-toto vulnerability predicate (https://in-toto.io/attestation/vulns/v0.1) for the attest action.
+    value: ${{ steps.report.outputs.predicate-path }}
+  counts:
+    description: JSON object of finding counts per severity.
+    value: ${{ steps.report.outputs.counts }}
+  db-updated-at:
+    description: When the vulnerability database was last updated.
+    value: ${{ steps.report.outputs.db-updated-at }}
+  tool-image:
+    description: Digest-pinned Trivy image, for the build-inputs predicate.
+    value: ${{ steps.report.outputs.tool-image }}
+  tool-version:
+    description: Trivy version.
+    value: ${{ steps.report.outputs.tool-version }}
+runs:
+  using: composite
+  steps:
+    - id: day
+      if: inputs.cache-db == 'true'
+      shell: bash
+      run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+    - if: inputs.cache-db == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/trivy-cache
+        key: trivy-db-${{ steps.day.outputs.day }}
+    - name: Install cosign to verify the Trivy image signature
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - id: scan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        KIND: ${{ inputs.kind }}
+        TARGET: ${{ inputs.target }}
+        OUT: ${{ inputs.output-dir }}
+        CACHE: ${{ runner.temp }}/trivy-cache
+      run: |
+        "$ACTION_PATH/scan.sh" "$KIND" "$TARGET" "$OUT" "$CACHE"
+    - id: report
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TARGET: ${{ inputs.target }}
+        THRESHOLD: ${{ inputs.fail-on-severity }}
+        OUT: ${{ inputs.output-dir }}
+        CACHE: ${{ runner.temp }}/trivy-cache
+      run: |
+        root="$ACTION_PATH/../../.."
+        image=$("$root/scripts/lock-lookup.sh" "$root/tools/images.lock" trivy)
+        version=$("$root/scripts/lock-lookup.sh" --field tag "$root/tools/images.lock" trivy)
+        "$ACTION_PATH/predicate.sh" "$OUT/trivy.json" "$CACHE/db/metadata.json" "$image" "$version" "$THRESHOLD" "$TARGET" > "$OUT/predicate.json"
+        counts=$("$ACTION_PATH/gate.sh" "$OUT/trivy.json" none)
+        {
+          echo "json-path=$OUT/trivy.json"
+          echo "sarif-path=$OUT/trivy.sarif"
+          echo "predicate-path=$OUT/predicate.json"
+          echo "counts=$counts"
+          echo "db-updated-at=$(jq -r '.scanner.db.lastUpdate // ""' "$OUT/predicate.json")"
+          echo "tool-image=$image"
+          echo "tool-version=$version"
+        } >> "$GITHUB_OUTPUT"
+        echo "### Vulnerability scan of \`$TARGET\`" >> "$GITHUB_STEP_SUMMARY"
+        echo "Trivy $version, findings per severity: \`$counts\`, failing at $THRESHOLD." >> "$GITHUB_STEP_SUMMARY"
+    - name: Apply the severity gate
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        THRESHOLD: ${{ inputs.fail-on-severity }}
+        OUT: ${{ inputs.output-dir }}
+      run: |
+        "$ACTION_PATH/gate.sh" "$OUT/trivy.json" "$THRESHOLD" > /dev/null

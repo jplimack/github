@@ -1,0 +1,46 @@
+name: SBOM
+description: Generate an SPDX or CycloneDX SBOM for a workspace path or a digest-pinned image with the official syft image (pinned in tools/images.lock). Does not sign; the attest action signs it.
+inputs:
+  target:
+    description: Workspace path (file or directory), or an image reference pinned by digest (name@sha256:...).
+    required: true
+  format:
+    description: SBOM format, spdx-json or cyclonedx-json.
+    required: false
+    default: spdx-json
+  output:
+    description: File to write the SBOM to.
+    required: false
+    default: sbom.json
+outputs:
+  path:
+    description: Path of the SBOM file.
+    value: ${{ steps.sbom.outputs.path }}
+  sha256:
+    description: SHA-256 of the SBOM file.
+    value: ${{ steps.sbom.outputs.sha256 }}
+  tool-image:
+    description: Digest-pinned syft image that produced the SBOM, for the build-inputs predicate.
+    value: ${{ steps.sbom.outputs.tool-image }}
+  tool-version:
+    description: syft version.
+    value: ${{ steps.sbom.outputs.tool-version }}
+runs:
+  using: composite
+  steps:
+    - id: sbom
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TARGET: ${{ inputs.target }}
+        FORMAT: ${{ inputs.format }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        "$ACTION_PATH/sbom.sh" "$TARGET" "$FORMAT" "$OUTPUT"
+        root="$ACTION_PATH/../../.."
+        {
+          echo "path=$OUTPUT"
+          echo "sha256=$(sha256sum "$OUTPUT" | cut -d' ' -f1)"
+          echo "tool-image=$("$root/scripts/lock-lookup.sh" "$root/tools/images.lock" syft)"
+          echo "tool-version=$("$root/scripts/lock-lookup.sh" --field tag "$root/tools/images.lock" syft)"
+        } >> "$GITHUB_OUTPUT"

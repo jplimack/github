@@ -35,8 +35,11 @@ Reusable workflows are the pipelines and the L3 trust boundary. Composite action
 Every pipeline starts with a checkout step of its own source. Not available on GitHub Enterprise Server.
 
 ## Premises
-- P1. `job.workflow_sha` is available in reusable workflows on github.com — evidence: GitHub changelog, September 2026.
-- P2. Nested `./.github/workflows/x.yaml` calls resolve from the same repo and commit — evidence: assumption (spike S-1).
+- P1. `job.workflow_repository` and `job.workflow_sha` are available in reusable workflows on github.com — evidence: confirmed by spike S-1 (2026-11-29). Called from a workflow in another repository (`jplimack/retry`, throwaway branch, since deleted), a job in the reusable workflow saw `job.workflow_repository=jplimack/github` and `job.workflow_sha` equal to the commit of the called ref, while `github.repository` and `github.sha` were the caller's. `job.workflow_ref` also exists. Checking out `.jp` at that sha gave the same `HEAD`.
+- P2. Nested `./.github/workflows/x.yaml` calls resolve from the same repo and commit — evidence: confirmed by spike S-1, including the cross-repository case: a reusable workflow of this repo called with `uses: ./.github/workflows/x.yaml` resolved against `jplimack/github` at the same sha, not against the caller. `github.*` stays the top caller's in the nested job.
+- P3. The `job` context works inside composite actions — evidence: confirmed in the `self-checkout` test run.
+- P4. `actionlint` understands `job.workflow_sha` — evidence: false for 1.7.11 and 1.7.12. A workflow file uses `fromJSON(toJSON(job)).workflow_sha`; composite actions are not linted and use the plain form.
+- P5. A composite action cannot bootstrap itself: it must be fetched before `.jp` exists. Attested jobs therefore use the inline checkout step shown in `docs/self-checkout.md` (no floating-tag code executes in a signing build); the `self-checkout` action serves non-signing jobs and tests, and asserts `HEAD == job.workflow_sha`.
 
 ## Constraints
 - C1. No composite action is referenced from a reusable workflow by tag — enforced by: unenforced (check-policy extension is a backlog task).

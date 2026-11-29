@@ -1,0 +1,5 @@
+{"Results":[{"Target":"package-lock.json","Vulnerabilities":[
+ {"VulnerabilityID":"CVE-1","PkgName":"a","InstalledVersion":"1","FixedVersion":"2","Severity":"CRITICAL"},
+ {"VulnerabilityID":"CVE-2","PkgName":"b","InstalledVersion":"1","Severity":"MEDIUM"},
+ {"VulnerabilityID":"CVE-3","PkgName":"c","InstalledVersion":"1","Severity":"MEDIUM"}]},
+ {"Target":"other"}]}

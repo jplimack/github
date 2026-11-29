@@ -3,6 +3,11 @@
 # Configuration arrives through GO_CI_* environment variables set by .github/workflows/go-ci.yaml.
 set -euo pipefail
 
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly HERE
+# shellcheck source=ci-lib.sh
+source "${HERE}/ci-lib.sh"
+
 readonly DEFAULT_PACKAGES=./...
 readonly COVERAGE_FILE=coverage.out
 
@@ -10,27 +15,6 @@ usage() {
   echo 'usage: go-ci-stage.sh test|fuzz|integration|e2e|vuln' >&2
 }
 
-die() {
-  echo "error: $1" >&2
-  return 1
-}
-
-# split <string> prints each whitespace-separated word on its own line.
-split() {
-  local -a words
-  read -ra words <<<"$1"
-  [[ ${#words[@]} -eq 0 ]] || printf '%s\n' "${words[@]}"
-}
-
-# export_env exports KEY=VALUE lines from GO_CI_STAGE_ENV.
-export_env() {
-  local line
-  while IFS= read -r line; do
-    [[ -z ${line} ]] && continue
-    [[ ${line} == *=* ]] || die "env line '${line}' is not KEY=VALUE"
-    export "${line?}"
-  done <<<"${GO_CI_STAGE_ENV:-}"
-}
 
 stage_test() {
   local -a args=(go test) pkgs flags
@@ -74,7 +58,7 @@ stage_integration() {
     # shellcheck disable=SC2064 # the compose file is fixed when the trap is set
     trap "docker compose -f '${GO_CI_COMPOSE_FILE}' down -v" EXIT
   fi
-  export_env
+  export_env "${GO_CI_STAGE_ENV:-}"
   if [[ -n ${GO_CI_INTEGRATION:-} ]]; then
     bash -c "${GO_CI_INTEGRATION}"
   elif [[ -n ${GO_CI_INTEGRATION_TAGS:-} ]]; then
@@ -88,7 +72,7 @@ stage_integration() {
 
 stage_e2e() {
   [[ -n ${GO_CI_E2E:-} ]] || die 'e2e command is empty'
-  export_env
+  export_env "${GO_CI_STAGE_ENV:-}"
   [[ -z ${GO_CI_E2E_SETUP:-} ]] || bash -c "${GO_CI_E2E_SETUP}"
   bash -c "${GO_CI_E2E}"
 }

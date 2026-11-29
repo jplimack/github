@@ -69,13 +69,22 @@ detect() {
   echo "node-version-file=${version_file}"
 }
 
+# prepare installs pnpm globally at the declared version (setup-node probes the pnpm store from the
+# repository root, where a corepack shim would not know the project's version), and uses corepack
+# for other managers that declare a version.
 prepare() {
-  local dir=$1 pm=$2
-  if [[ -n $(package_field "${dir}" '.packageManager') ]]; then
+  local dir=$1 pm=$2 declared version
+  declared=$(package_field "${dir}" '.packageManager')
+  if [[ ${pm} == pnpm ]]; then
+    version=${PNPM_VERSION}
+    if [[ ${declared} == pnpm@* ]]; then
+      version=${declared#pnpm@}
+      version=${version%%+*}
+    fi
+    npm install --global "pnpm@${version}"
+  elif [[ -n ${declared} ]]; then
     command -v corepack >/dev/null 2>&1 || npm install --global corepack
     corepack enable
-  elif [[ ${pm} == pnpm ]] && ! command -v pnpm >/dev/null 2>&1; then
-    npm install --global "pnpm@${PNPM_VERSION}"
   fi
 }
 

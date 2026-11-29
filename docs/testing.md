@@ -14,7 +14,7 @@ Put a fixture in `tests/<name>/`, add a job to `ci.yaml` that calls the workflow
 
 ## Adding a test for an action
 
-Keep the logic in a script beside `action.yml` so it can be tested without GitHub, test the script in `tests/<name>/test.sh`, and call the real action from `ci.yaml` to prove the wiring. [`resolve-go-version`](resolve-go-version.md) is the example.
+Keep the logic in a script beside `action.yml` so it can be tested without GitHub, test the script in `tests/<name>/test.sh`, and call the real action from `ci.yaml` to prove the wiring. [`pr-comment`](pr-comment.md) is the example.
 
 ## Shell tests
 

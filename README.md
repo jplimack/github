@@ -15,7 +15,6 @@ jobs:
 | Name | Kind | Docs |
 |---|---|---|
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
-| resolve-go-version | Composite action | [docs/resolve-go-version.md](docs/resolve-go-version.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 
 ### Project

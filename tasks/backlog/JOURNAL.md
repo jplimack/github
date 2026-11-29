@@ -21,3 +21,7 @@ Decisions taken while building, to confirm in grooming:
 PR #1 passed all 13 checks on the first run, including `go-ci` on `ubuntu-latest` and `ubicloud-standard-2` and `ci-gate`. After merge, release-please opened release PR #2 (1.0.0, via a `Release-As` footer); CI ran on it, which confirms the App token triggers workflows. Merging it created `v1.0.0`, and the floating-tags job moved `v1` and `v1.0` to the same commit (checked with `git rev-parse`). The `main` ruleset is active. D-001 to D-006 are all answered.
 
 Still not evidenced: Renovate opening its first PR, and a minor or patch release moving `v1` and `v1.x` forward (covered by the local tag tests only). The GitHub App is installed on all repositories, not only this one.
+
+## 2026-11-29 — removed resolve-go-version
+
+The owner judged `resolve-go-version` pointless: `actions/setup-go` with `go-version-file` does the same, and nothing here called it. T-0011 and T-0012 are cancelled in practice (both stay draft files). Removing an action is a breaking change under ADR-0001, so this ships as `feat!:`.

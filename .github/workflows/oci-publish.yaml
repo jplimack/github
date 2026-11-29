@@ -1,0 +1,279 @@
+name: OCI publish
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      artifact-type:
+        description: image (a container image built from a Dockerfile), helm (a chart), or oci-artifact (files pushed with oras).
+        type: string
+        default: image
+      image:
+        description: Repository to push to, without a tag, for example ghcr.io/owner/name. For helm it is the OCI base (ghcr.io/owner/charts); the chart name is appended.
+        type: string
+        required: true
+      version:
+        description: Semantic version to promote the artifact to (1.2.3 also gets 1.2 and 1). Empty publishes only the staging tag sha-<commit> and promotes nothing.
+        type: string
+        default: ''
+      latest:
+        description: Also promote the latest tag. Pre-releases never get it.
+        type: boolean
+        default: false
+      context:
+        description: Docker build context, for artifact-type image.
+        type: string
+        default: .
+      dockerfile:
+        description: Dockerfile path, for artifact-type image.
+        type: string
+        default: Dockerfile
+      platforms:
+        description: Comma-separated build platforms, for artifact-type image.
+        type: string
+        default: linux/amd64,linux/arm64
+      build-args:
+        description: Docker build arguments, one KEY=VALUE per line.
+        type: string
+        default: ''
+      chart-path:
+        description: Chart directory, for artifact-type helm.
+        type: string
+        default: ''
+      files:
+        description: Files to push, one path[:media-type] per line, for artifact-type oci-artifact.
+        type: string
+        default: ''
+      oci-artifact-type:
+        description: Artifact type of the pushed files, for artifact-type oci-artifact.
+        type: string
+        default: application/vnd.unknown.artifact.v1
+      fail-on-severity:
+        description: Do not promote or sign when the scan finds this severity or worse (LOW, MEDIUM, HIGH, CRITICAL), or never with none.
+        type: string
+        default: CRITICAL
+      backends:
+        description: Signing backends, github and/or cosign.
+        type: string
+        default: github,cosign
+      attest-mode:
+        description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
+        type: string
+        default: production
+      registry:
+        description: Registry host to log in to.
+        type: string
+        default: ghcr.io
+    secrets:
+      registry-username:
+        description: Registry username. Defaults to the actor, which is right for ghcr.io.
+        required: false
+      registry-password:
+        description: Registry password or token. Defaults to GITHUB_TOKEN, which is right for ghcr.io.
+        required: false
+    outputs:
+      digest:
+        description: Digest of the published artifact, sha256:...
+        value: ${{ jobs.publish.outputs.digest }}
+      reference:
+        description: Repository@digest of the published artifact.
+        value: ${{ jobs.publish.outputs.reference }}
+      tags:
+        description: Space-separated tags the artifact was promoted to.
+        value: ${{ jobs.publish.outputs.tags }}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish and attest
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    outputs:
+      digest: ${{ steps.pushed.outputs.digest }}
+      reference: ${{ steps.pushed.outputs.reference }}
+      tags: ${{ steps.tags.outputs.tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - name: Check that this run may sign before building anything
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          MODE: ${{ inputs.attest-mode }}
+          TYPE: ${{ inputs.artifact-type }}
+        run: |
+          case "$TYPE" in image | helm | oci-artifact) ;; *) echo "artifact-type must be image, helm or oci-artifact, got '$TYPE'" >&2; exit 1 ;; esac
+          .jp/scripts/attest-guard.sh
+      - id: tags
+        name: Work out the tags
+        env:
+          VERSION: ${{ inputs.version }}
+          LATEST: ${{ inputs.latest }}
+        run: |
+          tags=''
+          if [[ -n "$VERSION" ]]; then
+            flags=()
+            if [[ "$LATEST" == true ]]; then flags+=(--latest); fi
+            tags=$(.jp/scripts/oci-tags.sh "$VERSION" "${flags[@]}" | tr '\n' ' ')
+          fi
+          echo "tags=${tags% }" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ secrets.registry-username || github.actor }}
+          password: ${{ secrets.registry-password || github.token }}
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Set up buildx for multi-platform builds
+        if: inputs.artifact-type == 'image'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and push the image to its staging tag
+        id: image
+        if: inputs.artifact-type == 'image'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          platforms: ${{ inputs.platforms }}
+          build-args: ${{ inputs.build-args }}
+          push: true
+          tags: ${{ inputs.image }}:sha-${{ github.sha }}
+          provenance: false
+          sbom: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        if: inputs.artifact-type == 'helm'
+      - id: pushed
+        name: Push the chart or files and record the digest
+        env:
+          TYPE: ${{ inputs.artifact-type }}
+          IMAGE: ${{ inputs.image }}
+          SHA: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          CHART: ${{ inputs.chart-path }}
+          FILES: ${{ inputs.files }}
+          ARTIFACT_TYPE: ${{ inputs.oci-artifact-type }}
+          REGISTRY: ${{ inputs.registry }}
+          REGISTRY_USER: ${{ secrets.registry-username || github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.registry-password || github.token }}
+        run: |
+          case "$TYPE" in
+            image)
+              repository=$IMAGE
+              digest=$IMAGE_DIGEST
+              ;;
+            helm)
+              [[ -n "$CHART" ]] || { echo "chart-path is required for helm" >&2; exit 1; }
+              printf '%s' "$REGISTRY_PASSWORD" | helm registry login "$REGISTRY" --username "$REGISTRY_USER" --password-stdin
+              read -r repository digest < <(.jp/scripts/oci-push.sh helm "$CHART" "$IMAGE" "$RUNNER_TEMP/chart")
+              oras tag "${repository}@${digest}" "sha-${SHA}"
+              ;;
+            oci-artifact)
+              [[ -n "$FILES" ]] || { echo "files is required for oci-artifact" >&2; exit 1; }
+              mapfile -t files < <(grep -v '^$' <<<"$FILES")
+              read -r repository digest < <(.jp/scripts/oci-push.sh oras "$IMAGE" "sha-${SHA}" "$ARTIFACT_TYPE" "${files[@]}")
+              ;;
+          esac
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest was recorded: '$digest'" >&2; exit 1; }
+          {
+            echo "repository=$repository"
+            echo "digest=$digest"
+            echo "reference=${repository}@${digest}"
+          } >> "$GITHUB_OUTPUT"
+      - id: scan
+        name: Scan by digest; a finding at the severity stops here
+        uses: ./.jp/.github/actions/vuln-scan
+        with:
+          kind: ${{ inputs.artifact-type == 'image' && 'image' || 'fs' }}
+          target: ${{ inputs.artifact-type == 'image' && steps.pushed.outputs.reference || (inputs.artifact-type == 'helm' && inputs.chart-path || '.') }}
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          cache-db: 'false'
+          output-dir: ${{ runner.temp }}/scan
+      - name: Promote the tags by digest
+        if: steps.tags.outputs.tags != ''
+        env:
+          REFERENCE: ${{ steps.pushed.outputs.reference }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            oras tag "$REFERENCE" "$tag"
+          done
+      - id: sbom
+        uses: ./.jp/.github/actions/sbom
+        with:
+          target: ${{ inputs.artifact-type == 'image' && steps.pushed.outputs.reference || (inputs.artifact-type == 'helm' && inputs.chart-path || '.') }}
+          output: ${{ runner.temp }}/sbom.spdx.json
+      - id: inputs
+        uses: ./.jp/.github/actions/build-inputs
+        with:
+          root: .jp
+          output: ${{ runner.temp }}/build-inputs.json
+          strict: 'false'
+      - id: evidence
+        uses: ./.jp/.github/actions/evidence
+        with:
+          stages: |
+            build=success
+            scan=success
+          tools: |
+            syft=${{ steps.sbom.outputs.tool-version }}
+            trivy=${{ steps.scan.outputs.tool-version }}
+      - name: Sign the provenance and the evidence
+        uses: ./.jp/.github/actions/attest
+        with:
+          mode: ${{ inputs.attest-mode }}
+          backends: ${{ inputs.backends }}
+          subject-name: ${{ steps.pushed.outputs.repository }}
+          subject-digest: ${{ steps.pushed.outputs.digest }}
+          image: ${{ steps.pushed.outputs.reference }}
+          push-to-registry: 'true'
+          sbom-path: ${{ steps.sbom.outputs.path }}
+          vuln-path: ${{ steps.scan.outputs.predicate-path }}
+          review-path: ${{ steps.evidence.outputs.review-path }}
+          test-path: ${{ steps.evidence.outputs.test-path }}
+          inputs-path: ${{ steps.inputs.outputs.path }}
+      - name: Verify what was just signed, pinned to this workflow and commit
+        uses: ./.jp/.github/actions/verify-attestation
+        with:
+          subject: oci://${{ steps.pushed.outputs.reference }}
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
+          signer-digest: ${{ job.workflow_sha }}
+          predicate-types: |
+            https://slsa.dev/provenance/v1
+            https://in-toto.io/attestation/vulns/v0.1
+            https://jplimack.github.io/github/predicates/review-evidence/v1
+            https://jplimack.github.io/github/predicates/test-evidence/v1
+          fail-on-severity: ${{ inputs.fail-on-severity == 'none' && 'NONE' || inputs.fail-on-severity }}
+          retries: '6'
+      - name: Summary
+        env:
+          REFERENCE: ${{ steps.pushed.outputs.reference }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          {
+            echo "### Published"
+            echo "\`$REFERENCE\`"
+            echo "Tags: sha-${GITHUB_SHA} ${TAGS}"
+          } >> "$GITHUB_STEP_SUMMARY"

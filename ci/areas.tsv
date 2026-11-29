@@ -105,3 +105,8 @@ verify-attestations	.github/workflows/verify-attestations.yaml
 verify-attestations	.github/workflows/test-verify-attestations.yaml
 verify-attestations	scripts/resolve-subject.sh
 verify-attestations	tests/verify-attestations/*
+oci-publish	.github/workflows/oci-publish.yaml
+oci-publish	.github/workflows/test-oci-publish.yaml
+oci-publish	scripts/oci-tags.sh
+oci-publish	scripts/oci-push.sh
+oci-publish	tests/oci-publish/*

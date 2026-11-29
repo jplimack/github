@@ -1,0 +1,89 @@
+name: Test oci-publish
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: publishes and attests an image
+    uses: ./.github/workflows/oci-publish.yaml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      artifact-type: image
+      image: ghcr.io/${{ github.repository_owner }}/github-ci-fixture
+      version: 0.0.0-ci.${{ github.run_id }}
+      context: tests/oci-publish/fixture/image
+      dockerfile: tests/oci-publish/fixture/image/Dockerfile
+      platforms: linux/amd64
+      fail-on-severity: none
+      attest-mode: test
+
+  helm:
+    name: publishes and attests a chart
+    uses: ./.github/workflows/oci-publish.yaml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      artifact-type: helm
+      image: ghcr.io/${{ github.repository_owner }}/github-ci-charts
+      version: 0.0.0-ci.${{ github.run_id }}
+      chart-path: tests/helm-lint/good/charts/good-app
+      fail-on-severity: none
+      attest-mode: test
+
+  oci-artifact:
+    name: publishes and attests files
+    uses: ./.github/workflows/oci-publish.yaml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      artifact-type: oci-artifact
+      image: ghcr.io/${{ github.repository_owner }}/github-ci-artifact
+      version: 0.0.0-ci.${{ github.run_id }}
+      files: tests/oci-publish/fixture/hello.txt:text/plain
+      oci-artifact-type: application/vnd.jplimack.fixture.v1
+      fail-on-severity: none
+      attest-mode: test
+
+  results:
+    name: every artifact type published a digest
+    needs: [image, helm, oci-artifact]
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - name: Digests and tags came back
+        env:
+          IMAGE: ${{ needs.image.outputs.digest }}
+          HELM: ${{ needs.helm.outputs.digest }}
+          ARTIFACT: ${{ needs.oci-artifact.outputs.digest }}
+          TAGS: ${{ needs.image.outputs.tags }}
+        run: |
+          for d in "$IMAGE" "$HELM" "$ARTIFACT"; do
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "bad digest '$d'" >&2; exit 1; }
+          done
+          [[ "$TAGS" == "0.0.0-ci.${GITHUB_RUN_ID}" ]] || { echo "unexpected tags '$TAGS'" >&2; exit 1; }

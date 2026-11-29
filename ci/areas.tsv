@@ -8,6 +8,13 @@ pr-comment	.github/actions/pr-comment/*
 pr-comment	.github/workflows/test-pr-comment.yaml
 pr-comment	tests/pr-comment/*
 renovate	renovate.json
+run-tool	.github/actions/run-tool/*
+run-tool	.github/workflows/test-run-tool.yaml
+run-tool	tests/run-tool/*
+run-tool	tools/images.lock
+tool-cache	.github/actions/tool-cache/*
+tool-cache	.github/workflows/test-tool-cache.yaml
+tool-cache	tests/tool-cache/*
 shared	Makefile
 shared	.shellcheckrc
 shared	.github/actionlint.yaml

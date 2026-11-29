@@ -17,6 +17,8 @@ jobs:
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
+| run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
+| tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |
 
 ### Project
 

@@ -1,0 +1,102 @@
+name: PR labeler
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      areas-file:
+        description: Path, in the caller's base branch, of a `label<TAB>glob` area map. Empty uses the shared default map of this repository.
+        type: string
+        default: ''
+      size-xs:
+        description: Changed lines below this are size/XS.
+        type: string
+        default: '50'
+      size-s:
+        description: Changed lines below this are size/S.
+        type: string
+        default: '250'
+      size-m:
+        description: Changed lines below this are size/M.
+        type: string
+        default: '1000'
+      size-l:
+        description: Changed lines below this are size/L; at or above it is size/XL.
+        type: string
+        default: '2500'
+      exclude-globs:
+        description: Newline separated globs excluded from the size, in addition to the built-in lockfile and generated-file globs.
+        type: string
+        default: ''
+      type-labels:
+        description: Add type/<conventional type> labels from commit subjects.
+        type: boolean
+        default: false
+      breaking-label:
+        description: Add the breaking label when a commit carries a breaking-change marker. It is never removed automatically.
+        type: boolean
+        default: false
+      dry-run:
+        description: Compute and print the label changes without writing them (also the safe choice for fork PRs on pull_request).
+        type: boolean
+        default: false
+    outputs:
+      labels:
+        description: Comma separated labels the pull request should have.
+        value: ${{ jobs.label.outputs.labels }}
+      api-calls:
+        description: GitHub API calls the run made.
+        value: ${{ jobs.label.outputs.api-calls }}
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    name: Label the pull request
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: pr-labeler-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    outputs:
+      labels: ${{ steps.labeler.outputs.labels }}
+      api-calls: ${{ steps.labeler.outputs.api-calls }}
+    steps:
+      - name: Check out this workflow's own scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/api-budget
+        with:
+          phase: start
+      - id: labeler
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
+          AREAS_FILE: ${{ inputs.areas-file }}
+          SIZE_XS: ${{ inputs.size-xs }}
+          SIZE_S: ${{ inputs.size-s }}
+          SIZE_M: ${{ inputs.size-m }}
+          SIZE_L: ${{ inputs.size-l }}
+          EXCLUDE_GLOBS: ${{ inputs.exclude-globs }}
+          TYPE_LABELS: ${{ inputs.type-labels }}
+          BREAKING_LABEL: ${{ inputs.breaking-label }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: .jp/scripts/pr-labeler.sh
+      - uses: ./.jp/.github/actions/api-budget
+        if: always()
+        with:
+          phase: end
+          calls: ${{ steps.labeler.outputs.api-calls }}

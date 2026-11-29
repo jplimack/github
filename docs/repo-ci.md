@@ -18,6 +18,7 @@
 | Test go-ci | [`test-go-ci.yaml`](../.github/workflows/test-go-ci.yaml) | `go-ci` area changed |
 | Test api-budget | [`test-api-budget.yaml`](../.github/workflows/test-api-budget.yaml) | `api-budget` area changed |
 | Test pr-comment | [`test-pr-comment.yaml`](../.github/workflows/test-pr-comment.yaml) | `pr-comment` area changed |
+| Test pr-labeler | [`test-pr-labeler.yaml`](../.github/workflows/test-pr-labeler.yaml) | `pr-labeler` area changed |
 | Test run-tool | [`test-run-tool.yaml`](../.github/workflows/test-run-tool.yaml) | `run-tool` area changed |
 | Test tool-cache | [`test-tool-cache.yaml`](../.github/workflows/test-tool-cache.yaml) | `tool-cache` area changed |
 | `ci-gate` | `scripts/ci-gate.sh` | always |

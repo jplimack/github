@@ -23,6 +23,7 @@ jobs:
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
+      pr-labeler: ${{ steps.areas.outputs.pr-labeler }}
       renovate: ${{ steps.areas.outputs.renovate }}
       run-tool: ${{ steps.areas.outputs.run-tool }}
       tool-cache: ${{ steps.areas.outputs.tool-cache }}
@@ -143,6 +144,16 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-pr-comment.yaml
 
+  test-pr-labeler:
+    name: Test pr-labeler
+    needs: changes
+    if: needs.changes.outputs.pr-labeler == 'true'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/test-pr-labeler.yaml
+
   test-run-tool:
     name: Test run-tool
     needs: changes
@@ -189,6 +200,7 @@ jobs:
       - test-go-ci
       - test-api-budget
       - test-pr-comment
+      - test-pr-labeler
       - test-run-tool
       - test-tool-cache
       - test-self-checkout

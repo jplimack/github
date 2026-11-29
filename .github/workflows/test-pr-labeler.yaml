@@ -1,0 +1,38 @@
+name: Test pr-labeler
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    name: pr-labeler labels this repository's own PR
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/pr-labeler.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      type-labels: true
+      breaking-label: true
+      # Fork PRs get a read-only token on pull_request, so they only compute.
+      dry-run: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+
+  check:
+    name: pr-labeler produced a size label
+    needs: label
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - name: Labels include a size and a complexity label
+        env:
+          LABELS: ${{ needs.label.outputs.labels }}
+          API_CALLS: ${{ needs.label.outputs.api-calls }}
+        run: |
+          [[ "$LABELS" == *size/* ]] || { echo "no size label in '$LABELS'" >&2; exit 1; }
+          [[ "$LABELS" == *complexity/* ]] || { echo "no complexity label in '$LABELS'" >&2; exit 1; }
+          echo "labels: $LABELS (API calls: $API_CALLS)"

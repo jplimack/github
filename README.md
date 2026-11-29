@@ -19,6 +19,7 @@ jobs:
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
+| pr-labeler | Reusable workflow | [docs/pr-labeler.md](docs/pr-labeler.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
 | tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |
 | sbom | Composite action | [docs/sbom.md](docs/sbom.md) |

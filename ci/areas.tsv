@@ -13,6 +13,10 @@ go-ci	tests/go-ci/*
 pr-comment	.github/actions/pr-comment/*
 pr-comment	.github/workflows/test-pr-comment.yaml
 pr-comment	tests/pr-comment/*
+pr-labeler	.github/workflows/pr-labeler.yaml
+pr-labeler	.github/workflows/test-pr-labeler.yaml
+pr-labeler	tests/pr-labeler/*
+pr-labeler	config/pr-areas.tsv
 renovate	renovate.json
 run-tool	.github/actions/run-tool/*
 run-tool	.github/workflows/test-run-tool.yaml

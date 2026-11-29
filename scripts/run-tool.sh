@@ -8,6 +8,7 @@ readonly CONTAINER_WORKDIR=/work
 readonly CONTAINER_TMP=/tmp
 readonly PIDS_LIMIT=512
 readonly SUMMARY_MAX_LINES=200
+TMP_LOG=""
 
 usage() {
   cat >&2 <<'EOF'
@@ -87,7 +88,7 @@ main() {
   done
   [[ -n ${lock} && -n ${tool} ]] || { usage; return 2; }
 
-  local image digest verify ref mount net status=0 tmp=''
+  local image digest verify ref mount net status=0
   image=$("${SCRIPT_DIR}/lock-lookup.sh" --field image "${lock}" "${tool}")
   digest=$("${SCRIPT_DIR}/lock-lookup.sh" --field digest "${lock}" "${tool}")
   verify=$("${SCRIPT_DIR}/lock-lookup.sh" --field verify "${lock}" "${tool}")
@@ -111,9 +112,9 @@ main() {
   args+=("${ref}" "$@")
 
   if [[ -z ${log} && ${summary} == true ]]; then
-    tmp=$(mktemp)
-    trap 'rm -f "${tmp}"' EXIT
-    log=${tmp}
+    TMP_LOG=$(mktemp)
+    trap 'rm -f "${TMP_LOG}"' EXIT
+    log=${TMP_LOG}
   fi
   echo "run-tool: ${tool} from ${ref} (network ${net}, workspace $([[ ${write} == true ]] && echo rw || echo ro))" >&2
   if [[ -n ${log} ]]; then

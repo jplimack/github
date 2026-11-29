@@ -90,6 +90,10 @@ assert_contains "summary carries tool output" "$(cat "${TMP}/summary")" "fake to
 assert_contains "log file written" "$(cat "${TMP}/log")" "fake tool output"
 assert_contains "usage list for build-inputs" "$(cat "${TMP}/jp-tools-used.tsv")" "demo"
 
+: >"${TMP}/summary"
+GITHUB_STEP_SUMMARY="${TMP}/summary" assert_status "summary without a log file" 0 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --summary
+assert_contains "summary has the output" "$(cat "${TMP}/summary")" "fake tool output"
+
 echo "verification"
 assert_status "gh attestation is verified" 0 "${RUN}" --lock "${LOCK}" --tool signed --workspace "${TMP}/ws"
 assert_contains "gh gets the owner" "$(tr '\n' ' ' <"${TMP}/gh.args")" "--owner o"

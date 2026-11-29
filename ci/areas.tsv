@@ -1,3 +1,6 @@
+api-budget	.github/actions/api-budget/*
+api-budget	.github/workflows/test-api-budget.yaml
+api-budget	tests/api-budget/*
 go-ci	.github/workflows/go-ci.yaml
 go-ci	.github/workflows/test-go-ci.yaml
 go-ci	tests/go-ci/*

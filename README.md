@@ -14,6 +14,7 @@ jobs:
 
 | Name | Kind | Docs |
 |---|---|---|
+| api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 

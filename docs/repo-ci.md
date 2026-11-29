@@ -13,6 +13,7 @@
 | PR title | `scripts/check-pr-title.sh` | always (steps run on PRs) |
 | Renovate config | `make validate-renovate` | `renovate` area changed |
 | Test go-ci | [`test-go-ci.yaml`](../.github/workflows/test-go-ci.yaml) | `go-ci` area changed |
+| Test api-budget | [`test-api-budget.yaml`](../.github/workflows/test-api-budget.yaml) | `api-budget` area changed |
 | Test pr-comment | [`test-pr-comment.yaml`](../.github/workflows/test-pr-comment.yaml) | `pr-comment` area changed |
 | `ci-gate` | `scripts/ci-gate.sh` | always |
 

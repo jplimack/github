@@ -1,0 +1,38 @@
+name: API budget
+description: Print GitHub API rate-limit remaining before and after a job, plus the call count the job's scripts reported, into the job summary. The rate_limit endpoint is free.
+inputs:
+  phase:
+    description: "`start` records the remaining budget; `end` prints the report. Call start first, end last."
+    required: true
+  calls:
+    description: API calls the job's scripts reported (their `api-calls` output). Only used by `end`.
+    required: false
+    default: unreported
+  label:
+    description: Heading for the report. Defaults to the job id.
+    required: false
+    default: ${{ github.job }}
+  token:
+    description: Token used to read the rate limit.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  remaining:
+    description: Core requests remaining after `end`.
+    value: ${{ steps.budget.outputs.remaining }}
+  used:
+    description: Core requests the job used between `start` and `end`.
+    value: ${{ steps.budget.outputs.used }}
+runs:
+  using: composite
+  steps:
+    - id: budget
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PHASE: ${{ inputs.phase }}
+        LABEL: ${{ inputs.label }}
+        API_CALLS: ${{ inputs.calls }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        "$ACTION_PATH/budget.sh" "$PHASE" "$LABEL"

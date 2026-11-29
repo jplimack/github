@@ -3,7 +3,7 @@
 ## Rules and skills
 | Loads | Rules |
 |---|---|
-| Always | `charlotte.md` · `invariants.md` · `dry.md` · `small-prs.md` |
+| Always | `charlotte.md` · `invariants.md` · `dry.md` · `small-prs.md` · `efficiency.md` |
 | `.github/workflows/**`, `.github/actions/**` | `workflows.md` |
 | `.github/**`, `scripts/**`, `docs/**` | `slsa.md` |
 

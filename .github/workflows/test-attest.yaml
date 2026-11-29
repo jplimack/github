@@ -1,0 +1,80 @@
+name: Test attest
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    name: attest signs and verification holds
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: evidence
+        uses: ./.github/actions/evidence
+        with:
+          sha: ${{ github.event.pull_request.head.sha || github.sha }}
+          stages: |
+            test=success
+      - name: Build a throwaway artifact
+        run: |
+          tar -czf "$RUNNER_TEMP/artifact.tgz" -C tests/attest/fixture hello.txt
+          cp "$RUNNER_TEMP/artifact.tgz" "$RUNNER_TEMP/tampered.tgz"
+          echo "tamper" >> "$RUNNER_TEMP/tampered.tgz"
+      - name: Sign it (test mode, throwaway artifact)
+        uses: ./.github/actions/attest
+        with:
+          mode: test
+          subject-path: ${{ runner.temp }}/artifact.tgz
+          vuln-path: tests/attest/fixture/vuln.json
+          review-path: ${{ steps.evidence.outputs.review-path }}
+          test-path: ${{ steps.evidence.outputs.test-path }}
+      - name: The artifact verifies with every predicate
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-attest.yaml
+          predicate-types: |
+            https://slsa.dev/provenance/v1
+            https://in-toto.io/attestation/vulns/v0.1
+            https://jplimack.github.io/github/predicates/review-evidence/v1
+            https://jplimack.github.io/github/predicates/test-evidence/v1
+          retries: '6'
+      - id: tampered
+        name: A tampered artifact must not verify
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/tampered.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-attest.yaml
+      - id: wrong-signer
+        name: The wrong signer must not verify
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/some-other-workflow.yaml
+      - name: Both negative checks failed as they should
+        env:
+          TAMPERED: ${{ steps.tampered.outcome }}
+          WRONG_SIGNER: ${{ steps.wrong-signer.outcome }}
+        run: |
+          if [[ "$TAMPERED" != failure || "$WRONG_SIGNER" != failure ]]; then
+            echo "expected both to fail, got tampered=$TAMPERED wrong-signer=$WRONG_SIGNER" >&2
+            exit 1
+          fi

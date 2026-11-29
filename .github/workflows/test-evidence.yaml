@@ -1,0 +1,39 @@
+name: Test evidence
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    name: evidence collects both predicates
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: evidence
+        uses: ./.github/actions/evidence
+        with:
+          sha: ${{ github.event.pull_request.head.sha || github.sha }}
+          stages: |
+            lint=success
+            test=success
+          coverage: '88.5'
+          tools: |
+            jq=1.7
+      - name: The predicates are well-formed
+        env:
+          REVIEW: ${{ steps.evidence.outputs.review-path }}
+          TESTS: ${{ steps.evidence.outputs.test-path }}
+        run: |
+          jq -e '.schemaVersion == 1 and (.repository | length > 0) and (.approvals | type == "array")' "$REVIEW"
+          jq -e '.allPassed == true and .coverage == 88.5 and .tools.jq == "1.7"' "$TESTS"

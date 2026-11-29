@@ -1,0 +1,91 @@
+name: Verify attestation
+description: Verify an artifact's attestations with gh attestation verify, pinned to a signer workflow (and its commit SHA), and enforce policy on vulnerability findings, approvals and pinned build inputs. Fails the step when anything is not verified.
+inputs:
+  subject:
+    description: File path, or oci://IMAGE@sha256:DIGEST for a container image or chart.
+    required: true
+  repository:
+    description: owner/name of the repository that built the artifact.
+    required: true
+  signer-workflow:
+    description: Workflow that signed it, as owner/repo/.github/workflows/file.yaml. Pin the workflow path here, never a floating tag.
+    required: true
+  signer-digest:
+    description: Commit SHA of the signer workflow. Strongly recommended; the workflow's job_workflow_sha.
+    required: false
+    default: ''
+  predicate-types:
+    description: Predicate types that must be attested, one URI per line. Empty verifies SLSA provenance only.
+    required: false
+    default: ''
+  fail-on-severity:
+    description: Fail on vulnerability findings at or above LOW, MEDIUM, HIGH or CRITICAL. NONE disables the policy.
+    required: false
+    default: CRITICAL
+  min-approvals:
+    description: Fewest approvals the review evidence must show.
+    required: false
+    default: '0'
+  require-pinned-inputs:
+    description: Fail when the build-inputs predicate lists any input that is not pinned to a SHA or digest.
+    required: false
+    default: 'false'
+  retries:
+    description: Extra attempts, ten seconds apart, because a fresh attestation can take a moment to become available.
+    required: false
+    default: '0'
+  token:
+    description: Token gh uses to read attestations.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  result:
+    description: verified or failed.
+    value: ${{ steps.verify.outputs.result }}
+  report:
+    description: Markdown table of what was verified and what the policy said.
+    value: ${{ steps.verify.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SUBJECT: ${{ inputs.subject }}
+        REPO: ${{ inputs.repository }}
+        WORKFLOW: ${{ inputs.signer-workflow }}
+        DIGEST: ${{ inputs.signer-digest }}
+        TYPES: ${{ inputs.predicate-types }}
+        SEVERITY: ${{ inputs.fail-on-severity }}
+        APPROVALS: ${{ inputs.min-approvals }}
+        PINNED: ${{ inputs.require-pinned-inputs }}
+        RETRIES: ${{ inputs.retries }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        flags=(--subject "$SUBJECT" --repo "$REPO" --signer-workflow "$WORKFLOW" --fail-on-severity "$SEVERITY" --min-approvals "$APPROVALS")
+        if [[ -n "$DIGEST" ]]; then flags+=(--signer-digest "$DIGEST"); fi
+        if [[ "$PINNED" == true ]]; then flags+=(--require-pinned-inputs); fi
+        while IFS= read -r t; do if [[ -n "$t" ]]; then flags+=(--predicate-type "$t"); fi; done <<<"$TYPES"
+        attempt=0
+        while :; do
+          rc=0
+          table=$("$ACTION_PATH/../../../scripts/verify-attestation.sh" "${flags[@]}") || rc=$?
+          if [[ "$rc" == 0 || "$attempt" -ge "$RETRIES" ]]; then break; fi
+          attempt=$((attempt + 1))
+          echo "not verified yet, attempt $attempt of $RETRIES" >&2
+          sleep 10
+        done
+        {
+          echo "### Attestation verification"
+          echo "Subject \`$SUBJECT\`, signer \`$WORKFLOW\`${DIGEST:+ at \`$DIGEST\`}"
+          echo
+          echo "$table"
+        } | tee -a "$GITHUB_STEP_SUMMARY"
+        {
+          echo "report<<JP_EOF"
+          echo "$table"
+          echo "JP_EOF"
+        } >> "$GITHUB_OUTPUT"
+        if [[ "$rc" == 0 ]]; then echo "result=verified" >> "$GITHUB_OUTPUT"; else echo "result=failed" >> "$GITHUB_OUTPUT"; fi
+        exit "$rc"

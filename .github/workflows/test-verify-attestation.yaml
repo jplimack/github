@@ -1,0 +1,51 @@
+name: Test verify-attestation
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-attestation:
+    name: verify-attestation checks a real third-party artifact
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download a GitHub CLI release, which carries SLSA provenance
+        run: curl --fail --silent --show-error --location --output "$RUNNER_TEMP/gh.tgz" https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz
+      - name: It verifies against its real signer workflow
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/gh.tgz
+          repository: cli/cli
+          signer-workflow: cli/cli/.github/workflows/deployment.yml
+      - id: wrong
+        name: It does not verify against another signer
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/gh.tgz
+          repository: cli/cli
+          signer-workflow: cli/cli/.github/workflows/not-the-signer.yml
+      - id: missing
+        name: It does not verify a predicate that was never attested
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/gh.tgz
+          repository: cli/cli
+          signer-workflow: cli/cli/.github/workflows/deployment.yml
+          predicate-types: https://jplimack.github.io/github/predicates/review-evidence/v1
+      - name: Both negative checks failed as they should
+        env:
+          WRONG: ${{ steps.wrong.outcome }}
+          MISSING: ${{ steps.missing.outcome }}
+        run: |
+          if [[ "$WRONG" != failure || "$MISSING" != failure ]]; then
+            echo "expected both to fail, got wrong=$WRONG missing=$MISSING" >&2
+            exit 1
+          fi

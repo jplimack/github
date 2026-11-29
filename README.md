@@ -29,6 +29,10 @@ jobs:
 | rust-ci | Reusable workflow | [docs/rust-ci.md](docs/rust-ci.md) |
 | rust-setup | Composite action | [docs/rust-setup.md](docs/rust-setup.md) |
 | build-inputs | Composite action | [docs/build-inputs.md](docs/build-inputs.md) |
+| attest | Composite action | [docs/attest.md](docs/attest.md) |
+| evidence | Composite action | [docs/evidence.md](docs/evidence.md) |
+| verify-attestation | Composite action | [docs/verify-attestation.md](docs/verify-attestation.md) |
+| verify-attestations | Reusable workflow | [docs/verify-attestations.md](docs/verify-attestations.md) |
 | pr-labeler | Reusable workflow | [docs/pr-labeler.md](docs/pr-labeler.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
 | tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |
@@ -45,6 +49,7 @@ jobs:
 | Repository CI and the `ci-gate` check | [docs/repo-ci.md](docs/repo-ci.md) |
 | Testing every workflow and action | [docs/testing.md](docs/testing.md) |
 | Dependency updates | [docs/dependency-updates.md](docs/dependency-updates.md) |
+| Verifying attestations | [docs/verifying.md](docs/verifying.md) |
 | Architecture decisions | [docs/adr/](docs/adr/README.md) |
 
 ## Versioning

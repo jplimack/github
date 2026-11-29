@@ -1,0 +1,61 @@
+name: PR comment
+description: Create or update one sticky comment on a pull request, found by a hidden key. Falls back to the job summary when the token cannot write comments (for example fork PRs).
+inputs:
+  key:
+    description: Lowercase letters, digits and hyphens that identify this comment. One comment exists per key per PR.
+    required: true
+  body:
+    description: Markdown body of the comment.
+    required: true
+  issue-number:
+    description: Pull request number. Defaults to the PR that triggered the run.
+    required: false
+    default: ${{ github.event.pull_request.number }}
+  token:
+    description: Token that can write pull request comments.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  comment-id:
+    description: Id of the comment that was created or updated. Empty when the job summary fallback was used.
+    value: ${{ steps.upsert.outputs.comment-id }}
+runs:
+  using: composite
+  steps:
+    - id: render
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        KEY: ${{ inputs.key }}
+        BODY: ${{ inputs.body }}
+      run: |
+        rendered=$("$ACTION_PATH/render.sh" "$KEY" "$BODY")
+        {
+          echo "body<<JP_EOF"
+          echo "$rendered"
+          echo "JP_EOF"
+        } >> "$GITHUB_OUTPUT"
+    - id: find
+      continue-on-error: true
+      uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+      with:
+        token: ${{ inputs.token }}
+        issue-number: ${{ inputs.issue-number }}
+        body-includes: '<!-- jp:${{ inputs.key }} -->'
+    - id: upsert
+      continue-on-error: true
+      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      with:
+        token: ${{ inputs.token }}
+        issue-number: ${{ inputs.issue-number }}
+        comment-id: ${{ steps.find.outputs.comment-id }}
+        body: ${{ steps.render.outputs.body }}
+        edit-mode: replace
+    - name: Fall back to the job summary
+      if: steps.upsert.outcome != 'success'
+      shell: bash
+      env:
+        BODY: ${{ steps.render.outputs.body }}
+      run: |
+        echo "::warning::could not write the PR comment; showing it in the job summary instead"
+        echo "$BODY" >> "$GITHUB_STEP_SUMMARY"

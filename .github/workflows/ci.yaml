@@ -95,6 +95,42 @@ jobs:
             exit 1
           fi
 
+  test-pr-comment:
+    name: Test pr-comment action
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: first
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-comment
+        with:
+          key: ci-pr-comment-test
+          body: |
+            **pr-comment test** for `${{ github.sha }}` (run ${{ github.run_id }}, first call)
+      - id: second
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-comment
+        with:
+          key: ci-pr-comment-test
+          body: |
+            **pr-comment test** for `${{ github.sha }}` (run ${{ github.run_id }}, second call: this replaced the first)
+      - name: Both calls updated the same comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          FIRST: ${{ steps.first.outputs.comment-id }}
+          SECOND: ${{ steps.second.outputs.comment-id }}
+        run: |
+          if [[ -z "$FIRST" || "$FIRST" != "$SECOND" ]]; then
+            echo "expected one sticky comment, got '$FIRST' then '$SECOND'" >&2
+            exit 1
+          fi
+
   test-go-ci:
     name: Test go-ci on ${{ matrix.runner }}
     strategy:
@@ -116,6 +152,7 @@ jobs:
       - pr-title
       - renovate-config
       - test-resolve-go-version
+      - test-pr-comment
       - test-go-ci
     runs-on: ubicloud-standard-2
     timeout-minutes: 5

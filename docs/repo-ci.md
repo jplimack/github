@@ -15,6 +15,7 @@
 | Conventional commits | [`conventional-commits.yaml`](../.github/workflows/conventional-commits.yaml) | pull requests |
 | Renovate config | `make validate-renovate` | `renovate` area changed |
 | Test conventional-commits | [`test-conventional-commits.yaml`](../.github/workflows/test-conventional-commits.yaml) | `conventional-commits` area changed |
+| Test release-please | [`test-release-please.yaml`](../.github/workflows/test-release-please.yaml) | `release-please` area changed |
 | Test go-ci | [`test-go-ci.yaml`](../.github/workflows/test-go-ci.yaml) | `go-ci` area changed |
 | Test api-budget | [`test-api-budget.yaml`](../.github/workflows/test-api-budget.yaml) | `api-budget` area changed |
 | Test pr-comment | [`test-pr-comment.yaml`](../.github/workflows/test-pr-comment.yaml) | `pr-comment` area changed |

@@ -1,31 +1,45 @@
 # Repository CI
 
-[`ci.yaml`](../.github/workflows/ci.yaml) runs on every pull request and every push to `main`, on `ubicloud-standard-2`.
+[`ci.yaml`](../.github/workflows/ci.yaml) runs on every pull request and every push to `main`, on `ubicloud-standard-2`. It runs only what a change can affect.
 
-| Job | Runs |
-|---|---|
-| Lint | `make lint-install lint`: actionlint on workflows, shellcheck on scripts |
-| Repo checks | `make check`: tests, policy and docs checks |
-| Script tests | `make test` |
-| PR title | `scripts/check-pr-title.sh` on pull requests |
-| Renovate config | `make validate-renovate` |
-| Test go-ci | calls `go-ci` on a fixture, on `ubuntu-latest` and `ubicloud-standard-2` |
-| `ci-gate` | fails unless every job above succeeded (a skipped job fails it) |
+## Jobs
+
+| Job | Runs | When |
+|---|---|---|
+| Detect changes | `scripts/changes.sh` over `ci/areas.tsv` | always |
+| Lint | `make lint-install lint` | always |
+| Repo checks | `make check` | always |
+| Script tests | `make test` | always |
+| PR title | `scripts/check-pr-title.sh` | always (steps run on PRs) |
+| Renovate config | `make validate-renovate` | `renovate` area changed |
+| Test go-ci | [`test-go-ci.yaml`](../.github/workflows/test-go-ci.yaml) | `go-ci` area changed |
+| Test pr-comment | [`test-pr-comment.yaml`](../.github/workflows/test-pr-comment.yaml) | `pr-comment` area changed |
+| `ci-gate` | `scripts/ci-gate.sh` | always |
+
+Cheap checks always run. A docs-only PR skips the language and action tests. A push to `main` runs everything.
+
+## Change detection
+
+[`ci/areas.tsv`](../ci/areas.tsv) maps an area name to a path glob, one line per glob. `scripts/changes.sh <base> <head>` prints `<area>=true|false` for every area. A change to the `shared` area (the Makefile, `scripts/**`, `ci.yaml`, the area map itself) turns every area on, as does an empty or all-zero base (a new branch) and `--all`.
+
+To add an area: add lines to `ci/areas.tsv`, add an `outputs:` entry to the `changes` job, and give the new job `if: needs.changes.outputs.<area> == 'true'`. `make check-tests` fails if an area has no output.
 
 ## The gate
 
-`ci-gate` is the only required status check. Add each new test job to its `needs:` list; `ci-gate` then covers it with no ruleset change. Skipped jobs count as failures, so a job that must be conditional skips its steps, not itself.
+`ci-gate` is the only required status check. It passes when every `needs` job succeeded **or was skipped**, and fails on a failed or cancelled job. It also fails when `changes` itself did not succeed, so a broken detector cannot make every test look skipped. Add each new job to its `needs:` list.
+
+## Test workflows
+
+Each public workflow or action `<name>` has [`tests/<name>/`](testing.md) and an internal `test-<name>.yaml` (`workflow_call`) that `ci.yaml` calls. This keeps `ci.yaml` a thin list. Test workflows may use any runner and are not documented as public workflows.
 
 ## Required ruleset
 
-On `main`: require a pull request, require the `ci-gate` status check, block force pushes. Applying it is a manual step in the repository settings.
+On `main`: require a pull request, require the `ci-gate` status check, block force pushes and deletion.
 
 ## Checks that enforce the invariants
 
 | Command | Fails when |
 |---|---|
-| `make check-tests` | a reusable workflow or action has no `tests/<name>/`, or `ci.yaml` never runs it |
+| `make check-tests` | a workflow or action lacks `tests/<name>/` or `test-<name>.yaml`, `ci.yaml` never calls it, or an area has no `changes` output |
 | `make check-policy` | a workflow has no top-level `permissions:`, a third-party `uses:` is not SHA-pinned with a `# vX` comment, or a reusable workflow hardcodes `runs-on` |
-| `make check-docs` | a reusable workflow or action has no `docs/<name>.md` or README entry |
-
-See [testing](testing.md) for how to add a test.
+| `make check-docs` | a workflow or action has no `docs/<name>.md` or README entry |

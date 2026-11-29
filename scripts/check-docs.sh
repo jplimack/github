@@ -14,7 +14,7 @@ list_names() {
   local wf dir
   for wf in "${ROOT}"/.github/workflows/*.yaml; do
     [[ -e ${wf} ]] || continue
-    if grep -Eq '^[[:space:]]+workflow_call:' "${wf}"; then
+    if [[ $(basename "${wf}") != test-* ]] && grep -Eq '^[[:space:]]+workflow_call:' "${wf}"; then
       basename "${wf}" .yaml
     fi
   done

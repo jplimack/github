@@ -53,7 +53,7 @@ main() {
       check_permissions "${f}" "${rel}"
     fi
     check_pins "${f}" "${rel}"
-    if grep -Eq '^[[:space:]]+workflow_call:' "${f}"; then
+    if [[ $(basename "${f}") != test-* ]] && grep -Eq '^[[:space:]]+workflow_call:' "${f}"; then
       check_runner "${f}" "${rel}"
     fi
   done

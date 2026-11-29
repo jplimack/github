@@ -1,0 +1,5 @@
+# Container images for run-tool, pinned by digest (the multi-arch index digest).
+# One line per tool: <name> <image> <sha256:digest> <verify> # renovate: datasource=docker depName=<image> tag=<upstream tag>
+# verify is none, gh-attestation:<owner> or cosign:<issuer>=<identity-regexp>; run-tool checks it before running.
+# Renovate rewrites the digest and the tag together. Vetting notes live in docs/run-tool.md.
+actionlint rhysd/actionlint sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 none # renovate: datasource=docker depName=rhysd/actionlint tag=1.7.12

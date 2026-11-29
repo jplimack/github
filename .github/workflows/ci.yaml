@@ -22,6 +22,8 @@ jobs:
       go-ci: ${{ steps.areas.outputs.go-ci }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
       renovate: ${{ steps.areas.outputs.renovate }}
+      run-tool: ${{ steps.areas.outputs.run-tool }}
+      tool-cache: ${{ steps.areas.outputs.tool-cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +127,18 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-pr-comment.yaml
 
+  test-run-tool:
+    name: Test run-tool
+    needs: changes
+    if: needs.changes.outputs.run-tool == 'true'
+    uses: ./.github/workflows/test-run-tool.yaml
+
+  test-tool-cache:
+    name: Test tool-cache
+    needs: changes
+    if: needs.changes.outputs.tool-cache == 'true'
+    uses: ./.github/workflows/test-tool-cache.yaml
+
   ci-gate:
     name: ci-gate
     if: always()
@@ -138,6 +152,8 @@ jobs:
       - test-go-ci
       - test-api-budget
       - test-pr-comment
+      - test-run-tool
+      - test-tool-cache
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:

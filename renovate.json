@@ -12,6 +12,13 @@
       "matchStrings": [
         "default: (?<currentValue>\\S+) # renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^tools/images\\.lock$/"],
+      "matchStrings": [
+        "^\\S+ \\S+ (?<currentDigest>sha256:[a-f0-9]{64}) \\S+ # renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) tag=(?<currentValue>\\S+)$"
+      ]
     }
   ]
 }

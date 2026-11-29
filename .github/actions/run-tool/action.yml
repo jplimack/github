@@ -1,0 +1,72 @@
+name: Run tool
+description: Run a tool from a digest-pinned container image listed in tools/images.lock, with no capabilities, no new privileges, a read-only workspace and no network by default. Writes the resolved image digest to a step output and the job summary.
+inputs:
+  tool:
+    description: Name of the tool in the lock file.
+    required: true
+  args:
+    description: Arguments for the tool, one per line.
+    required: false
+    default: ''
+  workspace:
+    description: Directory mounted at /work, which is also the working directory.
+    required: false
+    default: .
+  write:
+    description: Mount the workspace read-write. Leave false unless the tool must write.
+    required: false
+    default: 'false'
+  network:
+    description: Allow network access. Leave false unless the tool needs it.
+    required: false
+    default: 'false'
+  entrypoint:
+    description: Override the image entrypoint, for images that bundle several tools.
+    required: false
+    default: ''
+  summary:
+    description: Append the tool output to the job summary.
+    required: false
+    default: 'false'
+  log-file:
+    description: Also write the tool output to this file.
+    required: false
+    default: ''
+  lock-file:
+    description: Lock file to read. Defaults to this repository's tools/images.lock.
+    required: false
+    default: ''
+outputs:
+  image:
+    description: Image repository that was run.
+    value: ${{ steps.run.outputs.image }}
+  digest:
+    description: Digest of the image that was run, for build-inputs.
+    value: ${{ steps.run.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TOOL: ${{ inputs.tool }}
+        ARGS: ${{ inputs.args }}
+        WORKSPACE: ${{ inputs.workspace }}
+        WRITE: ${{ inputs.write }}
+        NETWORK: ${{ inputs.network }}
+        ENTRYPOINT: ${{ inputs.entrypoint }}
+        SUMMARY: ${{ inputs.summary }}
+        LOG_FILE: ${{ inputs.log-file }}
+        LOCK_FILE: ${{ inputs.lock-file }}
+      run: |
+        root="${ACTION_PATH}/../../.."
+        flags=(--lock "${LOCK_FILE:-${root}/tools/images.lock}" --tool "$TOOL" --workspace "$WORKSPACE")
+        if [[ "$WRITE" == true ]]; then flags+=(--write); fi
+        if [[ "$NETWORK" == true ]]; then flags+=(--network); fi
+        if [[ "$SUMMARY" == true ]]; then flags+=(--summary); fi
+        if [[ -n "$ENTRYPOINT" ]]; then flags+=(--entrypoint "$ENTRYPOINT"); fi
+        if [[ -n "$LOG_FILE" ]]; then flags+=(--log "$LOG_FILE"); fi
+        tool_args=()
+        if [[ -n "$ARGS" ]]; then mapfile -t tool_args <<<"$ARGS"; fi
+        "${root}/scripts/run-tool.sh" "${flags[@]}" -- "${tool_args[@]}"

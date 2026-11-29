@@ -1,0 +1,44 @@
+name: Test tool-cache
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tool-cache:
+    name: tool-cache key and save policy
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: restore
+        uses: ./.github/actions/tool-cache
+        with:
+          tool: selftest
+          version: v1
+          path: ${{ runner.temp }}/selftest-cache
+          hash-files: tests/tool-cache/test.sh
+      - run: mkdir -p "$RUNNER_TEMP/selftest-cache" && date > "$RUNNER_TEMP/selftest-cache/stamp"
+      - uses: ./.github/actions/tool-cache
+        with:
+          mode: save
+          tool: selftest
+          version: v1
+          path: ${{ runner.temp }}/selftest-cache
+          hash-files: tests/tool-cache/test.sh
+          cache-hit: ${{ steps.restore.outputs.cache-hit }}
+      - name: The key follows the scheme and saving follows the branch
+        env:
+          KEY: ${{ steps.restore.outputs.key }}
+          SHOULD_SAVE: ${{ steps.restore.outputs.should-save }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          [[ "$KEY" =~ ^jp-selftest-linux-(x64|arm64)-v1-[0-9a-f]{64}$ ]] || { echo "bad key $KEY" >&2; exit 1; }
+          if [[ "$EVENT" == pull_request && "$SHOULD_SAVE" != false ]]; then
+            echo "a pull request must not save" >&2
+            exit 1
+          fi

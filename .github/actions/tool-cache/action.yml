@@ -1,0 +1,65 @@
+name: Tool cache
+description: Restore or save a cache for tool downloads and databases under one key scheme, jp-<tool>-<os>-<arch>-<version>-<hash>. Saves only on the default branch and refuses to run in release or tag jobs.
+inputs:
+  mode:
+    description: restore (before the work) or save (after it). Save is a no-op off the default branch or after an exact hit.
+    required: false
+    default: restore
+  tool:
+    description: Tool name, lowercase.
+    required: true
+  version:
+    description: Tool version or database date, lowercase.
+    required: true
+  path:
+    description: Directory to cache.
+    required: true
+  hash-files:
+    description: Glob of files whose hash completes the key, for example a config file. Empty means none.
+    required: false
+    default: ''
+  cache-hit:
+    description: In save mode, the cache-hit output of the restore step; an exact hit skips the save.
+    required: false
+    default: ''
+outputs:
+  key:
+    description: The cache key.
+    value: ${{ steps.key.outputs.key }}
+  cache-hit:
+    description: true when the restore matched the key exactly.
+    value: ${{ steps.restore.outputs.cache-hit }}
+  should-save:
+    description: true when a save in this run would be allowed.
+    value: ${{ steps.key.outputs.should-save }}
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TOOL: ${{ inputs.tool }}
+        VERSION: ${{ inputs.version }}
+        HASH: ${{ inputs.hash-files != '' && hashFiles(inputs.hash-files) || '' }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        script="${ACTION_PATH}/../../../scripts/tool-cache.sh"
+        "$script" refuse-release "$EVENT" "$REF"
+        echo "key=$("$script" key "$TOOL" "$RUNNER_OS_NAME" "$RUNNER_ARCH_NAME" "$VERSION" "$HASH")" >> "$GITHUB_OUTPUT"
+        echo "should-save=$("$script" can-save "$EVENT" "$REF" "$DEFAULT_BRANCH")" >> "$GITHUB_OUTPUT"
+    - id: restore
+      if: inputs.mode == 'restore'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.path }}
+        key: ${{ steps.key.outputs.key }}
+    - if: inputs.mode == 'save' && steps.key.outputs.should-save == 'true' && inputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.path }}
+        key: ${{ steps.key.outputs.key }}

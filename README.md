@@ -1,0 +1,56 @@
+# jplimack/github
+
+Reusable GitHub Actions workflows and composite actions. Call them from any repository and stay on a release train such as `@v1`: no hashes to bump.
+
+```yaml
+jobs:
+  go:
+    uses: jplimack/github/.github/workflows/go-ci.yaml@v1
+```
+
+## Documentation index
+
+### Workflows and actions
+
+| Name | Kind | Docs |
+|---|---|---|
+| go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
+| resolve-go-version | Composite action | [docs/resolve-go-version.md](docs/resolve-go-version.md) |
+
+### Project
+
+| Topic | Docs |
+|---|---|
+| Runners and the `runs-on` input | [docs/runners.md](docs/runners.md) |
+| Release process and version tags | [docs/release-process.md](docs/release-process.md) |
+| Repository CI and the `ci-gate` check | [docs/repo-ci.md](docs/repo-ci.md) |
+| Testing every workflow and action | [docs/testing.md](docs/testing.md) |
+| Dependency updates | [docs/dependency-updates.md](docs/dependency-updates.md) |
+| Architecture decisions | [docs/adr/](docs/adr/README.md) |
+
+## Versioning
+
+Every release publishes three tags:
+
+| Reference | Meaning |
+|---|---|
+| `@v1` | latest `1.x.y`: new features and fixes, never breaking changes |
+| `@v1.2` | latest `1.2.y`: fixes only |
+| `@v1.2.3` | exactly this release |
+
+Breaking changes (a removed or renamed workflow, action, input, output or secret, or a changed default) ship in a new major version. See [release process](docs/release-process.md).
+
+## Runners
+
+Reusable workflows default to `ubuntu-latest`. Pass `runs-on` to choose another runner, for example `ubicloud-standard-2`. See [runners](docs/runners.md).
+
+## Contributing
+
+- Use conventional commit titles for PRs (`feat:`, `fix:`, `feat!:`); releases are generated from them.
+- Every workflow and action needs a test, a docs page, and a README entry. `make check` enforces it.
+- Run `make lint test check` before pushing; `make help` lists every target.
+- Third-party actions are pinned by SHA. Renovate updates them.
+
+## License
+
+[MIT](LICENSE)

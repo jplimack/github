@@ -1,0 +1,17 @@
+# Grooming journal
+
+Append-only. One entry per pass: what was found, what was decided, what changed, and the counts.
+
+## 2026-11-29 — built the outline without grooming
+
+The owner asked to build everything. Tasks T-0001 to T-0016 were implemented directly, so none went through grooming (`charlotte-backlog` refuses draft → done) and all stay `draft`. D-004 and D-006 were answered with their recommendations; D-001, D-002, D-003 and D-005 need the owner.
+
+Verified locally (2026-11-29): `actionlint` clean; `shellcheck` zero warnings; `make test` 50 assertions across 4 suites pass; `make check` passes; `renovate-config-validator --strict` passes; the Go fixture passes `go vet`, `go test -race`, `govulncheck` v1.10.0 and `golangci-lint` v2.15.0.
+
+Not verified (needs GitHub): every job in `ci.yaml`, `ci-gate`, `release.yaml` (App token, release-please, floating tags), the `go-ci` matrix on `ubicloud-standard-2`, and Renovate itself.
+
+Decisions taken while building, to confirm in grooming:
+- T-0009 no longer `reuses` T-0011: a reusable workflow cannot safely call a sibling action (`./` resolves against the caller; `@v1` mixes versions). Documented in docs/resolve-go-version.md.
+- T-0010 tests the passing fixture on two runner labels only; a failing fixture cannot be an expected failure of a reusable-workflow job.
+- T-0014 and T-0015 were each built whole; grooming still flags them as too wide.
+- Release secrets are the variable `APP_CLIENT_ID` and secret `APP_PRIVATE_KEY` (the action takes a client id), not `APP_ID` as ADR-0001 says.

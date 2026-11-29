@@ -1,5 +1,45 @@
 # Changelog
 
+## [2.0.0](https://github.com/jplimack/github/compare/v1.0.0...v2.0.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* .github/actions/resolve-go-version is removed. Use actions/setup-go with go-version-file instead.
+
+### Features
+
+* add actionlint workflow ([8123296](https://github.com/jplimack/github/commit/8123296dc9a17f8c676c5b04951824aad4321843))
+* add conventional-commits workflow ([4990eca](https://github.com/jplimack/github/commit/4990ecab0c8e516970e2195469240292f5f52a87))
+* add diff-stats and fetch-pr scripts ([e13d11a](https://github.com/jplimack/github/commit/e13d11a3c835c73108dc22d6f3eecb47383d558c))
+* add lint workflow and build-inputs action ([4bdda80](https://github.com/jplimack/github/commit/4bdda80d5448336628d2338f3afe1536d042d8f4))
+* add node-ci workflow and node-setup action ([760ccf1](https://github.com/jplimack/github/commit/760ccf1cc16cd261a20523b44d527fc7e43de34d))
+* add pr-comment action ([290313d](https://github.com/jplimack/github/commit/290313d5f880d4e93c8f50e470c1dd6f3def18fe))
+* add pr-labeler workflow ([0404e5f](https://github.com/jplimack/github/commit/0404e5fe0a23ff6873ca25cc64b38fd49c358421))
+* add pr-labels script and default area map ([bb1d0e1](https://github.com/jplimack/github/commit/bb1d0e1ae1cb67552e287b4e53e7b40d3cf7a7d8))
+* add release-please workflow and presets ([8325ced](https://github.com/jplimack/github/commit/8325ced4937b6a7e6364bfe7eb702757af4d4a90))
+* add run-tool and tool-cache actions ([eca26a7](https://github.com/jplimack/github/commit/eca26a714231d78630114d7eb82ff4ee90428826))
+* add self-checkout, sbom and vuln-scan actions ([48dfacd](https://github.com/jplimack/github/commit/48dfacdeb9a18d008113429d89c5e087c00d52a8))
+* cache Playwright browsers with tool-cache in node-ci ([64cb420](https://github.com/jplimack/github/commit/64cb420255d1ca908ac05baa63ed8b81844c78ee))
+* extend go-ci with fuzz, integration and e2e stages ([806e231](https://github.com/jplimack/github/commit/806e23107ba70226e5ced2ea4a6a2b7b1f57fde3))
+* remove the resolve-go-version action ([4a731df](https://github.com/jplimack/github/commit/4a731dfbb85e11dbff45cab5ffd61787e0f14ffa))
+
+
+### Bug Fixes
+
+* give the pnpm fixture a dependency so its store exists ([17ced22](https://github.com/jplimack/github/commit/17ced22acbd4827f7f415e3ac720900b43e7b99f))
+* install pnpm at the declared version before setup-node probes its store ([73f2fd8](https://github.com/jplimack/github/commit/73f2fd8d87b94f3117d4d895f1bfd9a9ff820549))
+* keep run-tool docker flags out of the tool arguments ([c58792b](https://github.com/jplimack/github/commit/c58792bf8f4c2acbe9c789fd2b020604f1a6796f))
+* keep the run-tool temp log path global for the exit trap ([f84cc3c](https://github.com/jplimack/github/commit/f84cc3ceac4ae204be9365bbf4aefe5130cc0a74))
+* report lint findings without matrix-named job outputs ([9d54e14](https://github.com/jplimack/github/commit/9d54e140c4149a55dbb719230931fbde9208af54))
+
+
+### Documentation
+
+* add efficiency rule and api-budget action ([55b9d55](https://github.com/jplimack/github/commit/55b9d55333c5bb35b315dc8853b13766cfd9e2fa))
+* codify DRY, SLSA attestation and small-PR rules ([a65fb21](https://github.com/jplimack/github/commit/a65fb21a28e39ec49dc25c7ab5b079ed104a5d81))
+* record spike S-1 result in ADR-0005 ([47191c2](https://github.com/jplimack/github/commit/47191c22162394171fb468ad1e37baba76b7c872))
+
 ## 1.0.0 (2026-11-29)
 
 

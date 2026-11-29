@@ -77,3 +77,13 @@ wait-for-checks	.github/workflows/test-wait-for-checks.yaml
 wait-for-checks	scripts/wait-for-checks.sh
 wait-for-checks	scripts/evaluate-checks.sh
 wait-for-checks	tests/wait-for-checks/*
+helm-lint	.github/workflows/helm-lint.yaml
+helm-lint	.github/workflows/test-helm-lint.yaml
+helm-lint	scripts/helm-check.sh
+helm-lint	tests/helm-lint/*
+rust-ci	.github/workflows/rust-ci.yaml
+rust-ci	.github/workflows/test-rust-ci.yaml
+rust-ci	scripts/rust-ci-stage.sh
+rust-ci	tests/rust-ci/*
+rust-setup	.github/actions/rust-setup/*
+rust-setup	.github/workflows/test-rust-setup.yaml

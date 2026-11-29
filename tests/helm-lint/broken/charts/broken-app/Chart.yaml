@@ -1,0 +1,4 @@
+apiVersion: v2
+name: broken-app
+description: Missing its version on purpose so helm lint fails.
+type: application

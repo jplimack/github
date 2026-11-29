@@ -1,0 +1,133 @@
+name: helm-lint
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      charts-dir:
+        description: Directory searched for charts (any directory holding Chart.yaml), relative to the repository root.
+        type: string
+        default: charts
+      checks:
+        description: Comma-separated checks from lint, kubeconform, kube-linter, ct, helm-docs.
+        type: string
+        default: lint,kubeconform,kube-linter,ct,helm-docs
+      kubernetes-version:
+        description: Kubernetes version kubeconform validates the rendered manifests against.
+        type: string
+        default: 1.33.0
+      kube-linter-config:
+        description: Path of a kube-linter config in the caller repository. Empty uses kube-linter's defaults.
+        type: string
+        default: ''
+      fail-on-findings:
+        description: Fail the workflow when any check reports findings. false reports them through the has-findings output only.
+        type: boolean
+        default: true
+    outputs:
+      has-findings:
+        description: true when any check reported findings.
+        value: ${{ jobs.verdict.outputs.has-findings }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: plan
+        env:
+          CHECKS: ${{ inputs.checks }}
+          CHARTS_DIR: ${{ inputs.charts-dir }}
+        run: |
+          if [[ -z "$(.jp/scripts/helm-check.sh charts "$CHARTS_DIR")" ]]; then
+            echo "no charts found under $CHARTS_DIR" >&2
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=$(.jp/scripts/helm-check.sh plan "$CHECKS")" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    name: ${{ matrix.check }}
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    outputs:
+      findings: ${{ steps.run.outputs.findings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: run
+        env:
+          CHECK: ${{ matrix.check }}
+          CHARTS_DIR: ${{ inputs.charts-dir }}
+          KUBE_VERSION: ${{ inputs.kubernetes-version }}
+          KUBE_LINTER_CONFIG: ${{ inputs.kube-linter-config }}
+        run: |
+          rc=0
+          .jp/scripts/helm-check.sh run "$CHECK" "$CHARTS_DIR" "$KUBE_VERSION" "$KUBE_LINTER_CONFIG" || rc=$?
+          # Matrix legs share one output name and an empty value never overwrites, so only a leg
+          # with findings sets it: the job output is true when any check found something.
+          if [[ "$rc" == 1 ]]; then
+            echo "findings=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$rc" != 0 ]]; then
+            echo "$CHECK could not run (exit $rc)" >&2
+            exit 1
+          fi
+
+  verdict:
+    name: Verdict
+    needs: [plan, check]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      has-findings: ${{ steps.verdict.outputs.has-findings }}
+    steps:
+      - id: verdict
+        env:
+          FINDINGS: ${{ needs.check.outputs.findings }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          FAIL: ${{ inputs.fail-on-findings }}
+        run: |
+          if [[ "$CHECK_RESULT" != success && "$CHECK_RESULT" != skipped ]]; then
+            echo "a check job did not complete: $CHECK_RESULT" >&2
+            exit 1
+          fi
+          has=false
+          if [[ "$FINDINGS" == true ]]; then has=true; fi
+          echo "has-findings=$has" >> "$GITHUB_OUTPUT"
+          if [[ "$has" == true && "$FAIL" == true ]]; then
+            echo "a check reported findings, see the annotations and the job summary" >&2
+            exit 1
+          fi

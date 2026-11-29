@@ -25,6 +25,9 @@ jobs:
       wait-for-checks: ${{ steps.areas.outputs.wait-for-checks }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       lint: ${{ steps.areas.outputs.lint }}
+      helm-lint: ${{ steps.areas.outputs.helm-lint }}
+      rust-ci: ${{ steps.areas.outputs.rust-ci }}
+      rust-setup: ${{ steps.areas.outputs.rust-setup }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       node-ci: ${{ steps.areas.outputs.node-ci }}
       node-setup: ${{ steps.areas.outputs.node-setup }}
@@ -201,6 +204,23 @@ jobs:
       statuses: read
       actions: read
     uses: ./.github/workflows/test-wait-for-checks.yaml
+  test-helm-lint:
+    name: Test helm-lint
+    needs: changes
+    if: needs.changes.outputs.helm-lint == 'true'
+    uses: ./.github/workflows/test-helm-lint.yaml
+
+  test-rust-setup:
+    name: Test rust-setup
+    needs: changes
+    if: needs.changes.outputs.rust-setup == 'true'
+    uses: ./.github/workflows/test-rust-setup.yaml
+
+  test-rust-ci:
+    name: Test rust-ci
+    needs: changes
+    if: needs.changes.outputs.rust-ci == 'true'
+    uses: ./.github/workflows/test-rust-ci.yaml
 
   test-lint:
     name: Test lint
@@ -267,6 +287,9 @@ jobs:
       - test-lint
       - test-pr-size
       - test-wait-for-checks
+      - test-helm-lint
+      - test-rust-ci
+      - test-rust-setup
       - test-build-inputs
       - test-run-tool
       - test-tool-cache

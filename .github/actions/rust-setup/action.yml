@@ -1,0 +1,57 @@
+name: Rust setup
+description: Install a Rust toolchain with rustup, cache the cargo registry and target directory, and optionally install cargo tools. Shared by every stage of rust-ci.
+inputs:
+  working-directory:
+    description: Directory of the Cargo workspace, relative to the repository root. The cache is keyed on its Cargo.lock.
+    required: false
+    default: .
+  toolchain:
+    description: Toolchain to install and make the default, for example stable, nightly or 1.85.0.
+    required: false
+    default: stable
+  components:
+    description: Space-separated rustup components to add, for example "clippy rustfmt".
+    required: false
+    default: ''
+  cache:
+    description: Cache the cargo registry and target directory. Turn off for release builds, where a restored cache would weaken the build's integrity.
+    required: false
+    default: 'true'
+  tools:
+    description: Comma-separated cargo tools to install as prebuilt binaries, for example cargo-nextest,cargo-audit,cargo-deny.
+    required: false
+    default: ''
+outputs:
+  version:
+    description: Output of rustc --version after setup.
+    value: ${{ steps.toolchain.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - id: toolchain
+      shell: bash
+      env:
+        TOOLCHAIN: ${{ inputs.toolchain }}
+        COMPONENTS: ${{ inputs.components }}
+      run: |
+        if ! command -v rustup >/dev/null 2>&1; then
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+        fi
+        args=(toolchain install "$TOOLCHAIN" --profile minimal --no-self-update)
+        for component in $COMPONENTS; do
+          args+=(--component "$component")
+        done
+        rustup "${args[@]}"
+        rustup default "$TOOLCHAIN"
+        echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
+    - if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: ${{ inputs.working-directory }}
+        cache-on-failure: true
+    - if: inputs.tools != ''
+      uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      with:
+        tool: ${{ inputs.tools }}

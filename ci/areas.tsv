@@ -1,6 +1,9 @@
 api-budget	.github/actions/api-budget/*
 api-budget	.github/workflows/test-api-budget.yaml
 api-budget	tests/api-budget/*
+conventional-commits	.github/workflows/conventional-commits.yaml
+conventional-commits	.github/workflows/test-conventional-commits.yaml
+conventional-commits	tests/conventional-commits/*
 go-ci	.github/workflows/go-ci.yaml
 go-ci	.github/workflows/test-go-ci.yaml
 go-ci	tests/go-ci/*

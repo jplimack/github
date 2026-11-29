@@ -12,7 +12,7 @@ Every release pushes all three tags.
 
 ## How a release happens
 
-1. Merge PRs whose titles are conventional commits (`feat:`, `fix:`, `feat!:` ...). CI fails a PR with any other title.
+1. Merge PRs whose commits are conventional commits (`feat:`, `fix:`, `feat!:` ...). This repo allows rebase merges, so release-please reads every commit, not the PR title; [conventional-commits](conventional-commits.md) fails a PR whose commits or title are invalid.
 2. [release-please](https://github.com/googleapis/release-please) opens or updates a release PR with the changelog and next version.
 3. Merging the release PR creates `vX.Y.Z` and a GitHub release.
 4. In the same run, [`scripts/floating-tags.sh`](../scripts/floating-tags.sh) force-moves `vX` and `vX.Y` to the new tag, refusing to move either backwards, and [`scripts/verify-tags.sh`](../scripts/verify-tags.sh) fails the run unless all three tags point at one commit.

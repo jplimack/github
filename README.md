@@ -15,6 +15,7 @@ jobs:
 | Name | Kind | Docs |
 |---|---|---|
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
+| conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |

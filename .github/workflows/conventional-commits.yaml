@@ -1,0 +1,97 @@
+name: Conventional commits
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      merge-method:
+        description: How the repository merges pull requests, one of rebase, squash or both. Rebase merges keep every commit message, squash merges use the PR title; both checks the commits and the title.
+        type: string
+        default: both
+      comment:
+        description: Post one sticky comment on the pull request with the result. The report is also written to the job summary.
+        type: boolean
+        default: true
+      config-file:
+        description: release-please config used for hidden changelog sections and the pre-major bump flags. Defaults apply when the file is absent.
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: release-please manifest used to find the current version. The newest vX.Y.Z tag is used when it is absent.
+        type: string
+        default: .release-please-manifest.json
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commits:
+    name: Conventional commits
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: conventional-commits-${{ github.event.pull_request.number }}-${{ inputs.runs-on }}-${{ inputs.merge-method }}-${{ inputs.comment }}
+      cancel-in-progress: true
+    steps:
+      - name: Check out the pull request commits
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the shared scripts and actions at this workflow's own commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: validate
+        name: Validate commit messages and predict the release
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          MERGE_METHOD: ${{ inputs.merge-method }}
+          CONFIG_FILE: ${{ inputs.config-file }}
+          MANIFEST_FILE: ${{ inputs.manifest-file }}
+          REPORT: ${{ runner.temp }}/conventional-commits.md
+        run: |
+          .jp/scripts/validate-commits.sh check \
+            --base "$BASE_SHA" --head "$HEAD_SHA" --base-ref "$BASE_REF" \
+            --title "$PR_TITLE" --merge-method "$MERGE_METHOD" \
+            --config "$CONFIG_FILE" --manifest "$MANIFEST_FILE" \
+            --report "$REPORT" --output "$GITHUB_OUTPUT"
+      - name: Read the report
+        id: report
+        if: always()
+        env:
+          REPORT: ${{ runner.temp }}/conventional-commits.md
+        run: |
+          [[ -f "$REPORT" ]] || echo "### Conventional commits: the check could not run" > "$REPORT"
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "body<<JP_EOF"
+            cat "$REPORT"
+            echo "JP_EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: Post the sticky comment
+        if: always() && inputs.comment
+        uses: ./.jp/.github/actions/pr-comment
+        with:
+          key: conventional-commits
+          body: ${{ steps.report.outputs.body }}
+      - name: Fail when a commit or the title is invalid
+        if: steps.validate.outcome != 'success'
+        run: |
+          echo "::error::conventional commit check failed; see the job summary for the fix"
+          exit 1

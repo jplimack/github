@@ -26,6 +26,7 @@ jobs:
       node-setup: ${{ steps.areas.outputs.node-setup }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
       release-please: ${{ steps.areas.outputs.release-please }}
+      pr-labeler: ${{ steps.areas.outputs.pr-labeler }}
       renovate: ${{ steps.areas.outputs.renovate }}
       run-tool: ${{ steps.areas.outputs.run-tool }}
       tool-cache: ${{ steps.areas.outputs.tool-cache }}
@@ -167,6 +168,16 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-pr-comment.yaml
 
+  test-pr-labeler:
+    name: Test pr-labeler
+    needs: changes
+    if: needs.changes.outputs.pr-labeler == 'true'
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/test-pr-labeler.yaml
+
   test-run-tool:
     name: Test run-tool
     needs: changes
@@ -216,6 +227,7 @@ jobs:
       - test-api-budget
       - test-pr-comment
       - test-release-please
+      - test-pr-labeler
       - test-run-tool
       - test-tool-cache
       - test-self-checkout

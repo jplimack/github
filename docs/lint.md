@@ -35,7 +35,6 @@ jobs:
 | Output | Meaning |
 |---|---|
 | `has-findings` | `true` when any linter reported findings. |
-| `linters-with-findings` | Comma list of those linters. |
 
 ## How it works
 
@@ -43,4 +42,4 @@ A `plan` job turns `linters` into a matrix. Each linter job picks its image, ent
 
 ## How it is tested
 
-`tests/lint/test.sh` covers the linter table and file selection (31 assertions). [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs every linter on a clean fixture and must pass, and runs shellcheck on a broken fixture with `fail-on-findings: false`, asserting the findings are reported.
+`tests/lint/test.sh` covers the linter table and file selection. [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs every linter on a clean fixture and must pass, and runs shellcheck on a broken fixture with `fail-on-findings: false`, asserting the findings are reported.

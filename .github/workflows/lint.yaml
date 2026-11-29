@@ -31,9 +31,6 @@ on:
       has-findings:
         description: true when any linter reported findings.
         value: ${{ jobs.verdict.outputs.has-findings }}
-      linters-with-findings:
-        description: Comma-separated linters that reported findings.
-        value: ${{ jobs.verdict.outputs.linters-with-findings }}
 
 permissions:
   contents: read
@@ -68,7 +65,7 @@ jobs:
       matrix:
         linter: ${{ fromJSON(needs.plan.outputs.matrix) }}
     outputs:
-      findings-${{ matrix.linter }}: ${{ steps.verdict.outputs.findings }}
+      findings: ${{ steps.verdict.outputs.findings }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,16 +136,17 @@ jobs:
           EXIT_CODE: ${{ steps.run.outputs.exit-code }}
           FINDINGS_EXIT: ${{ steps.prepare.outputs.findings-exit }}
         run: |
-          findings=false
+          # Matrix legs share one output name and an empty value never overwrites, so only
+          # a leg with findings sets it: the job output is true when any linter found something.
           if [[ "$SKIPPED" != true && "$OUTCOME" == failure ]]; then
             if [[ "$EXIT_CODE" == "$FINDINGS_EXIT" ]]; then
-              findings=true
+              echo "findings=true" >> "$GITHUB_OUTPUT"
             else
               echo "the linter did not run to completion (exit code '${EXIT_CODE}')" >&2
               exit 1
             fi
           fi
-          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+
 
   verdict:
     name: Verdict
@@ -158,17 +156,10 @@ jobs:
     timeout-minutes: 5
     outputs:
       has-findings: ${{ steps.verdict.outputs.has-findings }}
-      linters-with-findings: ${{ steps.verdict.outputs.linters }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .jp
-          persist-credentials: false
       - id: verdict
         env:
-          OUTPUTS: ${{ toJSON(needs.lint.outputs) }}
+          FINDINGS: ${{ needs.lint.outputs.findings }}
           LINT_RESULT: ${{ needs.lint.result }}
           FAIL: ${{ inputs.fail-on-findings }}
         run: |
@@ -176,14 +167,10 @@ jobs:
             echo "a linter job did not complete: $LINT_RESULT" >&2
             exit 1
           fi
-          linters=$(.jp/scripts/lint-tool.sh findings <<<"$OUTPUTS")
           has=false
-          if [[ -n "$linters" ]]; then has=true; fi
-          {
-            echo "has-findings=$has"
-            echo "linters=$linters"
-          } >> "$GITHUB_OUTPUT"
+          if [[ "$FINDINGS" == true ]]; then has=true; fi
+          echo "has-findings=$has" >> "$GITHUB_OUTPUT"
           if [[ "$has" == true && "$FAIL" == true ]]; then
-            echo "findings from: $linters" >&2
+            echo "a linter reported findings, see the annotations and the job summary" >&2
             exit 1
           fi

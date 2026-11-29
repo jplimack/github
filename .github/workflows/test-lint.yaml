@@ -37,9 +37,8 @@ jobs:
       - name: The broken fixture produced findings
         env:
           HAS: ${{ needs.broken.outputs.has-findings }}
-          LINTERS: ${{ needs.broken.outputs.linters-with-findings }}
         run: |
-          if [[ "$HAS" != true || "$LINTERS" != shellcheck ]]; then
-            echo "expected findings from shellcheck, got has-findings='$HAS' linters='$LINTERS'" >&2
+          if [[ "$HAS" != true ]]; then
+            echo "expected findings from shellcheck, got has-findings='$HAS'" >&2
             exit 1
           fi

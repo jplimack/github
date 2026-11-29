@@ -32,7 +32,7 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `lint-command` | empty | Empty runs the `lint` script, and skips the stage when there is none. |
 | `typecheck` / `typecheck-command` | `true` / empty | Empty runs the `typecheck` script, else `tsc --noEmit` when `tsconfig.json` exists, else skips. |
 | `test-command` | empty | Empty runs the `test` script. With `coverage: true` a `test:coverage` script is preferred. |
-| `playwright-browsers` | empty | Space separated browsers, for example `chromium`. Installed with `--with-deps` before e2e; `~/.cache/ms-playwright` is cached. |
+| `playwright-browsers` | empty | Space separated browsers, for example `chromium`. Installed with `--with-deps` before e2e; `~/.cache/ms-playwright` is cached with [tool-cache](tool-cache.md) (saved only on the default branch). |
 | `audit-level` | `high` | Lowest severity that fails the vulnerability stage. |
 | `build` / `build-command` | `true` / empty | Empty runs the `build` script, and skips the stage when there is none. |
 

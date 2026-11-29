@@ -28,6 +28,7 @@ jobs:
 | rust-release | Reusable workflow | [docs/rust-release.md](docs/rust-release.md) |
 | release-artifacts | Composite action | [docs/release-artifacts.md](docs/release-artifacts.md) |
 | oci-publish | Reusable workflow | [docs/oci-publish.md](docs/oci-publish.md) |
+| homebrew-release | Reusable workflow | [docs/homebrew-release.md](docs/homebrew-release.md) |
 | pr-size | Reusable workflow | [docs/pr-size.md](docs/pr-size.md) |
 | wait-for-checks | Reusable workflow | [docs/wait-for-checks.md](docs/wait-for-checks.md) |
 | helm-lint | Reusable workflow | [docs/helm-lint.md](docs/helm-lint.md) |

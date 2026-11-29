@@ -29,6 +29,7 @@ jobs:
       node-release: ${{ steps.areas.outputs.node-release }}
       rust-release: ${{ steps.areas.outputs.rust-release }}
       release-artifacts: ${{ steps.areas.outputs.release-artifacts }}
+      homebrew-release: ${{ steps.areas.outputs.homebrew-release }}
       helm-lint: ${{ steps.areas.outputs.helm-lint }}
       rust-ci: ${{ steps.areas.outputs.rust-ci }}
       rust-setup: ${{ steps.areas.outputs.rust-setup }}
@@ -282,6 +283,11 @@ jobs:
       checks: read
       statuses: read
     uses: ./.github/workflows/test-oci-publish.yaml
+  test-homebrew-release:
+    name: Test homebrew-release
+    needs: changes
+    if: needs.changes.outputs.homebrew-release == 'true'
+    uses: ./.github/workflows/test-homebrew-release.yaml
 
   test-go-release:
     name: Test go-release
@@ -403,6 +409,7 @@ jobs:
       - test-rust-release
       - test-release-artifacts
       - test-oci-publish
+      - test-homebrew-release
       - test-pr-size
       - test-wait-for-checks
       - test-helm-lint

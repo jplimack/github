@@ -124,3 +124,9 @@ release-artifacts	.github/actions/release-artifacts/*
 release-artifacts	.github/workflows/test-release-artifacts.yaml
 release-artifacts	scripts/release-checksums.sh
 release-artifacts	tests/release-artifacts/*
+homebrew-release	.github/workflows/homebrew-release.yaml
+homebrew-release	.github/workflows/test-homebrew-release.yaml
+homebrew-release	scripts/homebrew-generate.sh
+homebrew-release	scripts/homebrew-publish.sh
+homebrew-release	templates/homebrew/*
+homebrew-release	tests/homebrew-release/*

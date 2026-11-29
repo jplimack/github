@@ -1,0 +1,244 @@
+name: Homebrew release
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      source-repository:
+        description: owner/name of the repository whose GitHub release holds the archives. Defaults to the calling repository.
+        type: string
+        default: ''
+      tag:
+        description: Release tag, for example v1.2.3. The version is the tag without a leading v.
+        type: string
+        required: true
+      name:
+        description: Formula or cask name, lowercase with dashes.
+        type: string
+        required: true
+      kind:
+        description: formula or cask. A cask is macOS only.
+        type: string
+        default: formula
+      desc:
+        description: One-line description.
+        type: string
+        required: true
+      homepage:
+        description: Homepage URL.
+        type: string
+        required: true
+      license:
+        description: SPDX license identifier.
+        type: string
+        required: true
+      assets:
+        description: 'One platform=archive-name per line. Platforms: macos-arm64, macos-amd64, linux-arm64, linux-amd64. {version} in a name is replaced with the version.'
+        type: string
+        required: true
+      binary:
+        description: Executable inside the archive. Defaults to name. {version} is replaced.
+        type: string
+        default: ''
+      app:
+        description: A cask's .app bundle, instead of a binary.
+        type: string
+        default: ''
+      test-command:
+        description: Formula test command name; it is run with --version. Defaults to the binary name.
+        type: string
+        default: ''
+      tap:
+        description: Tap repository as owner/homebrew-name. Not needed with dry-run.
+        type: string
+        default: ''
+      mode:
+        description: pr opens a pull request in the tap; direct pushes to its default branch.
+        type: string
+        default: pr
+      private:
+        description: The source repository is private. Formulas use the tap's private download strategy and casks send HOMEBREW_GITHUB_API_TOKEN as a header; users need that token to install.
+        type: boolean
+        default: false
+      signer-workflow:
+        description: Workflow that signed the archives, as owner/repo/.github/workflows/file.yaml, for example this repository's go-release.yaml. Required unless require-attestation is false.
+        type: string
+        default: ''
+      signer-digest:
+        description: Commit SHA of the signer workflow. Strongly recommended.
+        type: string
+        default: ''
+      require-attestation:
+        description: Refuse to publish an archive whose SLSA provenance does not verify. Turn off only for archives built elsewhere, and accept that they are unsigned.
+        type: boolean
+        default: true
+      dry-run:
+        description: Generate and check the file but do not touch the tap.
+        type: boolean
+        default: false
+    secrets:
+      tap-token:
+        description: Token that can push a branch and open pull requests in the tap (a fine-grained token or an app token). Required unless dry-run.
+        required: false
+      source-token:
+        description: Token that can read the source repository's releases. Defaults to GITHUB_TOKEN, which works for the calling repository only.
+        required: false
+    outputs:
+      rendered:
+        description: The generated formula or cask.
+        value: ${{ jobs.homebrew.outputs.rendered }}
+      result:
+        description: dry-run, pushed or unchanged.
+        value: ${{ jobs.homebrew.outputs.result }}
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Generate and publish
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    outputs:
+      rendered: ${{ steps.generate.outputs.rendered }}
+      result: ${{ steps.publish.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - name: Check the inputs
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+          TAP: ${{ inputs.tap }}
+          TAP_TOKEN: ${{ secrets.tap-token }}
+          REQUIRE: ${{ inputs.require-attestation }}
+          SIGNER: ${{ inputs.signer-workflow }}
+          KIND: ${{ inputs.kind }}
+        run: |
+          if [[ "$DRY_RUN" != true ]]; then
+            [[ -n "$TAP" ]] || { echo "tap is required unless dry-run" >&2; exit 1; }
+            [[ -n "$TAP_TOKEN" ]] || { echo "the tap-token secret is required unless dry-run" >&2; exit 1; }
+          fi
+          if [[ "$REQUIRE" == true && -z "$SIGNER" ]]; then
+            echo "signer-workflow is required while require-attestation is true" >&2
+            exit 1
+          fi
+          case "$KIND" in formula | cask) ;; *) echo "kind must be formula or cask" >&2; exit 1 ;; esac
+      - id: download
+        name: Download the release archives
+        env:
+          GH_TOKEN: ${{ secrets.source-token || github.token }}
+          SOURCE: ${{ inputs.source-repository || github.repository }}
+          TAG: ${{ inputs.tag }}
+          ASSETS: ${{ inputs.assets }}
+        run: |
+          version=${TAG#v}
+          mkdir -p "$RUNNER_TEMP/assets"
+          : > "$RUNNER_TEMP/assets.txt"
+          while IFS= read -r line; do
+            [[ -n "$line" ]] || continue
+            platform=${line%%=*}
+            file=${line#*=}
+            file=${file//\{version\}/$version}
+            gh release download "$TAG" --repo "$SOURCE" --pattern "$file" --dir "$RUNNER_TEMP/assets" --clobber
+            printf '%s\t%s\n' "$platform" "$file" >> "$RUNNER_TEMP/assets.txt"
+          done <<<"$ASSETS"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify every archive's provenance before it is published
+        if: inputs.require-attestation
+        env:
+          GH_TOKEN: ${{ secrets.source-token || github.token }}
+          SOURCE: ${{ inputs.source-repository || github.repository }}
+          SIGNER: ${{ inputs.signer-workflow }}
+          DIGEST: ${{ inputs.signer-digest }}
+        run: |
+          flags=()
+          if [[ -n "$DIGEST" ]]; then flags+=(--signer-digest "$DIGEST"); fi
+          while IFS=$'\t' read -r _ file; do
+            echo "verifying $file" >&2
+            .jp/scripts/verify-attestation.sh --subject "$RUNNER_TEMP/assets/$file" --repo "$SOURCE" --signer-workflow "$SIGNER" "${flags[@]}" \
+              --predicate-type https://slsa.dev/provenance/v1 --fail-on-severity NONE >> "$GITHUB_STEP_SUMMARY" \
+              || { echo "$file is not attested by $SIGNER, so it will not be published" >&2; exit 1; }
+          done < "$RUNNER_TEMP/assets.txt"
+      - id: generate
+        name: Generate the formula or cask
+        env:
+          SOURCE: ${{ inputs.source-repository || github.repository }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ steps.download.outputs.version }}
+          KIND: ${{ inputs.kind }}
+          NAME: ${{ inputs.name }}
+          DESC: ${{ inputs.desc }}
+          HOMEPAGE: ${{ inputs.homepage }}
+          LICENSE: ${{ inputs.license }}
+          BINARY: ${{ inputs.binary }}
+          APP: ${{ inputs.app }}
+          TEST_COMMAND: ${{ inputs.test-command }}
+          PRIVATE: ${{ inputs.private }}
+        run: |
+          flags=(--type "$KIND" --name "$NAME" --version "$VERSION" --desc "$DESC" --homepage "$HOMEPAGE" --license "$LICENSE")
+          while IFS=$'\t' read -r platform file; do
+            sha=$(sha256sum "$RUNNER_TEMP/assets/$file" | cut -d' ' -f1)
+            flags+=(--asset "${platform}=https://github.com/${SOURCE}/releases/download/${TAG}/${file}=${sha}")
+          done < "$RUNNER_TEMP/assets.txt"
+          binary=${BINARY//\{version\}/$VERSION}
+          if [[ -n "$binary" ]]; then flags+=(--binary "$binary"); fi
+          if [[ -n "$APP" ]]; then flags+=(--app "$APP"); fi
+          if [[ -n "$TEST_COMMAND" ]]; then flags+=(--test "$TEST_COMMAND"); fi
+          if [[ "$PRIVATE" == true ]]; then flags+=(--private); fi
+          .jp/scripts/homebrew-generate.sh "${flags[@]}" > "$RUNNER_TEMP/$NAME.rb"
+          ruby -c "$RUNNER_TEMP/$NAME.rb"
+          {
+            echo "rendered<<JP_EOF"
+            cat "$RUNNER_TEMP/$NAME.rb"
+            echo "JP_EOF"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Generated $KIND \`$NAME\` $VERSION"
+            echo '```ruby'
+            cat "$RUNNER_TEMP/$NAME.rb"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Style-check with Homebrew when it is available
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          if command -v brew >/dev/null 2>&1; then
+            brew style "$RUNNER_TEMP/$NAME.rb" || { echo "brew style reported offenses" >&2; exit 1; }
+          else
+            echo "brew is not installed on this runner; skipped brew style" >&2
+          fi
+      - id: publish
+        name: Publish to the tap
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+          TAP: ${{ inputs.tap }}
+          TAP_TOKEN: ${{ secrets.tap-token }}
+          GH_TOKEN: ${{ secrets.tap-token }}
+          NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
+          MODE: ${{ inputs.mode }}
+          PRIVATE: ${{ inputs.private }}
+          VERSION: ${{ steps.download.outputs.version }}
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "result=dry-run" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          flags=(--tap-url "https://github.com/$TAP.git" --file "$RUNNER_TEMP/$NAME.rb" --kind "$KIND" --name "$NAME" --version "$VERSION" --mode "$MODE")
+          if [[ "$PRIVATE" == true ]]; then flags+=(--private); fi
+          output=$(.jp/scripts/homebrew-publish.sh "${flags[@]}")
+          echo "$output"
+          result=$(grep '^result=' <<<"$output" | cut -d= -f2)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          if [[ "$result" == pushed && "$MODE" == pr ]]; then
+            branch=$(grep '^branch=' <<<"$output" | cut -d= -f2)
+            base=$(grep '^base=' <<<"$output" | cut -d= -f2)
+            gh pr create --repo "$TAP" --head "$branch" --base "$base" --title "$NAME $VERSION" --body "Updates $NAME to $VERSION from the verified release archives."
+          fi

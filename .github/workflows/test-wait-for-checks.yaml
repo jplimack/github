@@ -1,0 +1,25 @@
+name: Test wait-for-checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  wait:
+    name: waits for the sibling jobs of this run
+    uses: ./.github/workflows/wait-for-checks.yaml
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      actions: read
+    with:
+      runs-on: ubicloud-standard-2
+      include-own-run: true
+      exclude: |
+        Test wait-for-checks*
+        ci-gate
+      settle-seconds: 15
+      timeout-seconds: 1500

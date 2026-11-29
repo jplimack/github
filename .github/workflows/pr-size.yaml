@@ -1,0 +1,63 @@
+name: PR size
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      threshold:
+        description: Changed lines above which the comment is posted. Lockfiles and generated files are excluded.
+        type: number
+        default: 500
+      exclude-globs:
+        description: Extra globs to exclude from the count, one per line.
+        type: string
+        default: ''
+    outputs:
+      lines:
+        description: Changed lines counted.
+        value: ${{ jobs.size.outputs.lines }}
+      over:
+        description: true when the PR is over the threshold.
+        value: ${{ jobs.size.outputs.over }}
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    name: Check the pull request size
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: pr-size-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    outputs:
+      lines: ${{ steps.size.outputs.lines }}
+      over: ${{ steps.size.outputs.over }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: size
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          THRESHOLD: ${{ inputs.threshold }}
+          EXCLUDE_GLOBS: ${{ inputs.exclude-globs }}
+          GH_TOKEN: ${{ github.token }}
+        run: .jp/scripts/pr-size.sh run
+      - name: Comment when over the target
+        if: steps.size.outputs.over == 'true'
+        uses: ./.jp/.github/actions/pr-comment
+        with:
+          key: pr-size
+          body: ${{ steps.size.outputs.body }}

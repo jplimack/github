@@ -1,0 +1,101 @@
+name: Wait for checks
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      sha:
+        description: Commit to wait on. Empty uses the pull request head, else the commit that triggered the run.
+        type: string
+        default: ''
+      exclude:
+        description: Check names to ignore, one glob per line (* and ?). This workflow's own run is always ignored unless include-own-run is true.
+        type: string
+        default: ''
+      expect:
+        description: Check-name globs that must appear before the wait can succeed, one per line. Catches workflows that have not been queued yet.
+        type: string
+        default: ''
+      include-own-run:
+        description: Also wait on the other jobs of the calling workflow run. Then exclude this job and anything that depends on it, or it waits for itself.
+        type: boolean
+        default: false
+      min-checks:
+        description: Fewest checks that must exist, after exclusions, before the wait can succeed.
+        type: number
+        default: 1
+      settle-seconds:
+        description: Seconds every check must stay successful before the wait passes, so late-starting workflows are not missed.
+        type: number
+        default: 20
+      timeout-seconds:
+        description: Give up after this many seconds.
+        type: number
+        default: 1800
+      mode:
+        description: poll waits; evaluate looks once and fails unless everything is already successful.
+        type: string
+        default: poll
+    outputs:
+      result:
+        description: success, failure, timeout, or pending (evaluate mode).
+        value: ${{ jobs.wait.outputs.result }}
+      failed:
+        description: Comma-separated names of failed checks.
+        value: ${{ jobs.wait.outputs.failed }}
+      waited-seconds:
+        description: Seconds spent waiting.
+        value: ${{ jobs.wait.outputs.waited-seconds }}
+      api-calls:
+        description: GraphQL calls used.
+        value: ${{ jobs.wait.outputs.api-calls }}
+
+permissions:
+  contents: read
+
+jobs:
+  wait:
+    name: Wait for checks
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      actions: read
+    outputs:
+      result: ${{ steps.wait.outputs.result }}
+      failed: ${{ steps.wait.outputs.failed }}
+      waited-seconds: ${{ steps.wait.outputs.waited-seconds }}
+      api-calls: ${{ steps.wait.outputs.api-calls }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/api-budget
+        with:
+          phase: start
+      - id: wait
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          EXCLUDE: ${{ inputs.exclude }}
+          EXPECT: ${{ inputs.expect }}
+          MIN_CHECKS: ${{ inputs.min-checks }}
+          SETTLE: ${{ inputs.settle-seconds }}
+          TIMEOUT: ${{ inputs.timeout-seconds }}
+          OWN_RUN: ${{ inputs.include-own-run && '0' || github.run_id }}
+        run: .jp/scripts/wait-for-checks.sh
+      - uses: ./.jp/.github/actions/api-budget
+        if: always()
+        with:
+          phase: end
+          calls: ${{ steps.wait.outputs.api-calls }}

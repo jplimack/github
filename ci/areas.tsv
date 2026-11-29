@@ -68,3 +68,12 @@ build-inputs	.github/workflows/test-build-inputs.yaml
 build-inputs	scripts/build-inputs.sh
 build-inputs	scripts/build-inputs-fetch.sh
 build-inputs	tests/build-inputs/*
+pr-size	.github/workflows/pr-size.yaml
+pr-size	.github/workflows/test-pr-size.yaml
+pr-size	scripts/pr-size.sh
+pr-size	tests/pr-size/*
+wait-for-checks	.github/workflows/wait-for-checks.yaml
+wait-for-checks	.github/workflows/test-wait-for-checks.yaml
+wait-for-checks	scripts/wait-for-checks.sh
+wait-for-checks	scripts/evaluate-checks.sh
+wait-for-checks	tests/wait-for-checks/*

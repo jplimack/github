@@ -21,6 +21,8 @@ jobs:
       actionlint: ${{ steps.areas.outputs.actionlint }}
       api-budget: ${{ steps.areas.outputs.api-budget }}
       build-inputs: ${{ steps.areas.outputs.build-inputs }}
+      pr-size: ${{ steps.areas.outputs.pr-size }}
+      wait-for-checks: ${{ steps.areas.outputs.wait-for-checks }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       lint: ${{ steps.areas.outputs.lint }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
@@ -180,6 +182,26 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-pr-labeler.yaml
 
+  test-pr-size:
+    name: Test pr-size
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.pr-size == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test-pr-size.yaml
+
+  test-wait-for-checks:
+    name: Test wait-for-checks
+    needs: changes
+    if: needs.changes.outputs.wait-for-checks == 'true'
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      actions: read
+    uses: ./.github/workflows/test-wait-for-checks.yaml
+
   test-lint:
     name: Test lint
     needs: changes
@@ -243,6 +265,8 @@ jobs:
       - test-release-please
       - test-pr-labeler
       - test-lint
+      - test-pr-size
+      - test-wait-for-checks
       - test-build-inputs
       - test-run-tool
       - test-tool-cache

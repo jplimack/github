@@ -1,0 +1,34 @@
+name: Test pr-size
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  over:
+    name: a one-line threshold always comments
+    uses: ./.github/workflows/pr-size.yaml
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      runs-on: ubicloud-standard-2
+      threshold: 0
+
+  reports-over:
+    name: the over output is true
+    needs: over
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - name: The threshold of 0 was exceeded
+        env:
+          OVER: ${{ needs.over.outputs.over }}
+          LINES: ${{ needs.over.outputs.lines }}
+        run: |
+          if [[ "$OVER" != true || "${LINES:-0}" -lt 1 ]]; then
+            echo "expected over=true with at least one line, got over='$OVER' lines='$LINES'" >&2
+            exit 1
+          fi

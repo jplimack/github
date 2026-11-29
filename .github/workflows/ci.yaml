@@ -32,6 +32,7 @@ jobs:
       evidence: ${{ steps.areas.outputs.evidence }}
       verify-attestation: ${{ steps.areas.outputs.verify-attestation }}
       verify-attestations: ${{ steps.areas.outputs.verify-attestations }}
+      oci-publish: ${{ steps.areas.outputs.oci-publish }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       node-ci: ${{ steps.areas.outputs.node-ci }}
       node-setup: ${{ steps.areas.outputs.node-setup }}
@@ -264,6 +265,20 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-verify-attestations.yaml
 
+  test-oci-publish:
+    name: Test oci-publish
+    needs: changes
+    if: needs.changes.outputs.oci-publish == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-oci-publish.yaml
+
   test-lint:
     name: Test lint
     needs: changes
@@ -327,6 +342,7 @@ jobs:
       - test-release-please
       - test-pr-labeler
       - test-lint
+      - test-oci-publish
       - test-pr-size
       - test-wait-for-checks
       - test-helm-lint

@@ -76,7 +76,7 @@ record_use() {
 
 main() {
   local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false annotate=false args_file=''
-  local extra=()
+  local extra=() file_args=()
   while [[ $# -gt 0 ]]; do
     case $1 in
       --lock) lock=${2:?--lock needs a value}; shift 2 ;;
@@ -122,10 +122,10 @@ main() {
   if [[ -n ${args_file} ]]; then
     [[ -f ${args_file} ]] || die "args file ${args_file} not found"
     while IFS= read -r line || [[ -n ${line} ]]; do
-      [[ -z ${line} ]] || extra+=("${line}")
+      [[ -z ${line} ]] || file_args+=("${line}")
     done <"${args_file}"
   fi
-  args+=("${ref}" "$@" "${extra[@]+"${extra[@]}"}")
+  args+=("${ref}" "$@" "${file_args[@]+"${file_args[@]}"}")
 
   if [[ -z ${log} && (${summary} == true || ${annotate} == true) ]]; then
     TMP_LOG=$(mktemp)

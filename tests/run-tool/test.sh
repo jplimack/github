@@ -106,6 +106,11 @@ assert_status "extra mounts and env pass-through" 0 "${RUN}" --lock "${LOCK}" --
 assert_contains "extra mount" "$(args)" "--volume /host/out:/out "
 assert_contains "extra read-only mount" "$(args)" "--volume /host/cache:/cache:ro"
 assert_contains "env name is passed" "$(args)" "--env TRIVY_USERNAME"
+printf 'one\ntwo\n' >"${TMP}/argsfile"
+assert_status "mounts and an args file together" 0 "${RUN}" --lock "${LOCK}" --tool demo --workspace "${TMP}/ws" --mount /host/out:/out --args-file "${TMP}/argsfile" -- first
+AFTER_IMAGE=$(args)
+AFTER_IMAGE=${AFTER_IMAGE#*"example/demo@${DIGEST} "}
+assert_eq "only the tool's own arguments follow the image, args file last" "first one two " "${AFTER_IMAGE}"
 
 echo "verification"
 assert_status "gh attestation is verified" 0 "${RUN}" --lock "${LOCK}" --tool signed --workspace "${TMP}/ws"

@@ -17,6 +17,7 @@ jobs:
 | actionlint | Reusable workflow | [docs/actionlint.md](docs/actionlint.md) |
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
+| release-please | Reusable workflow | [docs/release-please.md](docs/release-please.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
@@ -31,7 +32,6 @@ jobs:
 |---|---|
 | Toolchain contract (shared stage and input names) | [docs/toolchain-contract.md](docs/toolchain-contract.md) |
 | Runners and the `runs-on` input | [docs/runners.md](docs/runners.md) |
-| Release process and version tags | [docs/release-process.md](docs/release-process.md) |
 | Repository CI and the `ci-gate` check | [docs/repo-ci.md](docs/repo-ci.md) |
 | Testing every workflow and action | [docs/testing.md](docs/testing.md) |
 | Dependency updates | [docs/dependency-updates.md](docs/dependency-updates.md) |
@@ -47,7 +47,7 @@ Every release publishes three tags:
 | `@v1.2` | latest `1.2.y`: fixes only |
 | `@v1.2.3` | exactly this release |
 
-Breaking changes (a removed or renamed workflow, action, input, output or secret, or a changed default) ship in a new major version. See [release process](docs/release-process.md).
+Breaking changes (a removed or renamed workflow, action, input, output or secret, or a changed default) ship in a new major version. See [release process](docs/release-please.md).
 
 ## Runners
 

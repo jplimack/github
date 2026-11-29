@@ -23,6 +23,7 @@ jobs:
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
+      release-please: ${{ steps.areas.outputs.release-please }}
       renovate: ${{ steps.areas.outputs.renovate }}
       run-tool: ${{ steps.areas.outputs.run-tool }}
       tool-cache: ${{ steps.areas.outputs.tool-cache }}
@@ -134,6 +135,15 @@ jobs:
     if: needs.changes.outputs.api-budget == 'true'
     uses: ./.github/workflows/test-api-budget.yaml
 
+  test-release-please:
+    name: Test release-please
+    needs: changes
+    if: needs.changes.outputs.release-please == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test-release-please.yaml
+
   test-pr-comment:
     name: Test pr-comment
     needs: changes
@@ -189,6 +199,7 @@ jobs:
       - test-go-ci
       - test-api-budget
       - test-pr-comment
+      - test-release-please
       - test-run-tool
       - test-tool-cache
       - test-self-checkout

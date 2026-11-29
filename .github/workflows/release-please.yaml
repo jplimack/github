@@ -1,0 +1,174 @@
+name: Release Please
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      preset:
+        description: "Config preset: simple, actions, go, node, rust, or base. The committed config-file must equal the preset plus config-overrides, and the workflow fails on a pull request when it drifts. Use none to skip the check and use config-file as it is."
+        type: string
+        default: simple
+      config-overrides:
+        description: JSON object deep-merged over the preset. Objects merge, arrays and scalars replace, null deletes a key (for example drop the root package in a monorepo).
+        type: string
+        default: '{}'
+      config-file:
+        description: Path of the committed release-please config that release-please reads.
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: Path of the committed release-please manifest.
+        type: string
+        default: .release-please-manifest.json
+      check-commits:
+        description: On pull requests, run the conventional-commits check (see that workflow).
+        type: boolean
+        default: true
+      merge-method:
+        description: How the repository merges pull requests, rebase, squash or both. Passed to the conventional-commits check.
+        type: string
+        default: both
+      floating-tags:
+        description: Move vX and vX.Y to each new release and verify all three tags agree. auto is on for the actions preset and off for the others; true and false force it.
+        type: string
+        default: auto
+      app-client-id:
+        description: Client id of a GitHub App that can write contents and pull requests (pass your repository variable). Preferred over github-token because events created by GITHUB_TOKEN do not start workflows, so the release PR would get no CI.
+        type: string
+        default: ''
+    secrets:
+      app-private-key:
+        description: Private key of the GitHub App named by app-client-id.
+        required: false
+      github-token:
+        description: Fallback token, for example a personal access token, used when no App is configured. The default GITHUB_TOKEN is not accepted here because release PRs it opens run no checks.
+        required: false
+    outputs:
+      release-created:
+        description: "true when this run published a release."
+        value: ${{ jobs.release.outputs.release-created }}
+      tag-name:
+        description: Tag of the release that was published, empty when none.
+        value: ${{ jobs.release.outputs.tag-name }}
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    name: Conventional commits
+    if: github.event_name == 'pull_request' && inputs.check-commits
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/conventional-commits.yaml
+    with:
+      runs-on: ${{ inputs.runs-on }}
+      merge-method: ${{ inputs.merge-method }}
+      config-file: ${{ inputs.config-file }}
+      manifest-file: ${{ inputs.manifest-file }}
+
+  config:
+    name: Config matches preset
+    if: github.event_name == 'pull_request' && inputs.preset != 'none'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the presets and scripts at this workflow's own commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: check
+        name: Compare the committed config with the preset
+        env:
+          PRESET: ${{ inputs.preset }}
+          OVERRIDES: ${{ inputs.config-overrides }}
+          CONFIG_FILE: ${{ inputs.config-file }}
+        run: .jp/scripts/merge-release-config.sh check --preset "$PRESET" --overrides "$OVERRIDES" --file "$CONFIG_FILE"
+      - name: Show the config the preset expects
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          PRESET: ${{ inputs.preset }}
+          OVERRIDES: ${{ inputs.config-overrides }}
+          CONFIG_FILE: ${{ inputs.config-file }}
+        run: |
+          {
+            echo "### Expected \`$CONFIG_FILE\`"
+            echo '```json'
+            .jp/scripts/merge-release-config.sh build --preset "$PRESET" --overrides "$OVERRIDES"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    outputs:
+      release-created: ${{ steps.release.outputs.release_created }}
+      tag-name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: app-token
+        if: inputs.app-client-id != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+      - name: Require a token that can open a release PR
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token || secrets.github-token }}
+        run: |
+          if [[ -z "$TOKEN" ]]; then
+            echo "::error::set app-client-id and the app-private-key secret, or the github-token secret"
+            exit 1
+          fi
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token || secrets.github-token }}
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+      - name: Check out the repository with every tag
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token || secrets.github-token }}
+      - name: Check out the scripts at this workflow's own commit
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: floating
+        name: Decide whether to move the floating tags
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          PRESET: ${{ inputs.preset }}
+          FLOATING_TAGS: ${{ inputs.floating-tags }}
+        run: echo "enabled=$(.jp/scripts/merge-release-config.sh floating --preset "$PRESET" --input "$FLOATING_TAGS")" >> "$GITHUB_OUTPUT"
+      - name: Move vX and vX.Y
+        if: steps.floating.outputs.enabled == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          git config user.name "release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          .jp/scripts/floating-tags.sh "$TAG"
+      - name: Verify all three tags agree
+        if: steps.floating.outputs.enabled == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: .jp/scripts/verify-tags.sh "$TAG"

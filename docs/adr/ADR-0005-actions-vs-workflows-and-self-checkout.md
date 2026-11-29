@@ -40,3 +40,6 @@ Every pipeline starts with a checkout step of its own source. Not available on G
 
 ## Constraints
 - C1. No composite action is referenced from a reusable workflow by tag — enforced by: unenforced (check-policy extension is a backlog task).
+
+## Spike S-1 result (2026-11-29)
+`job.workflow_repository` and `job.workflow_sha` resolve on a real run: `conventional-commits.yaml` checked out `jplimack/github` at `job.workflow_sha` (the pull request's merge commit, run 46310489095) and then ran `./.jp/.github/actions/pr-comment` and `.jp/scripts/validate-commits.sh` from it, on both `ubuntu-latest` and `ubicloud-standard-2`. P1 holds on github.com. Not yet proven: a call from a different repository (the run was a same-repo nested call), and P2 for a call pinned to a tag. actionlint does not know the two properties, so `.github/actionlint.yaml` ignores that one message.

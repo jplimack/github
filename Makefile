@@ -1,0 +1,40 @@
+ACTIONLINT_VERSION ?= 1.7.11
+RENOVATE_VERSION ?= 45.4.0
+GO ?= go
+NPX ?= npx
+
+.DEFAULT_GOAL := help
+.PHONY: help lint-install lint test check check-tests check-policy check-docs validate-renovate
+
+## Help
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "%-20s %s\n", $$1, $$2}'
+
+## Lint
+lint-install: ## Install actionlint if missing; shellcheck must already be present
+	command -v actionlint >/dev/null 2>&1 || $(GO) install github.com/rhysd/actionlint/cmd/actionlint@v$(ACTIONLINT_VERSION)
+	command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck is required (brew install shellcheck)" >&2; exit 1; }
+
+lint: ## Run actionlint on workflows and shellcheck on shell scripts
+	actionlint
+	find scripts tests .github/actions -name '*.sh' -print0 | xargs -0 shellcheck
+
+validate-renovate: ## Validate renovate.json
+	$(NPX) --yes --package renovate@$(RENOVATE_VERSION) -- renovate-config-validator --strict renovate.json
+
+## Test
+test: ## Run the shell tests
+	scripts/run-tests.sh
+
+## Repo checks
+check: check-tests check-policy check-docs ## Run every repo check
+
+check-tests: ## Fail if a workflow or action has no tests wired into ci.yaml
+	scripts/check-tests.sh
+
+check-policy: ## Fail on unpinned actions, missing permissions or hardcoded runners
+	scripts/check-policy.sh
+
+check-docs: ## Fail if a workflow or action has no docs page or README entry
+	scripts/check-docs.sh

@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Put Go binaries on PATH
+        run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: make lint-install lint
+
+  checks:
+    name: Repo checks
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make check
+
+  test:
+    name: Script tests
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make test
+
+  pr-title:
+    name: PR title
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - name: Check the title is a conventional commit
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check-pr-title.sh "$PR_TITLE"
+
+  renovate-config:
+    name: Renovate config
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make validate-renovate
+
+  test-resolve-go-version:
+    name: Test resolve-go-version action
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: resolve
+        uses: ./.github/actions/resolve-go-version
+        with:
+          go-mod-path: tests/go-ci/fixture/go.mod
+      - name: The action resolves the fixture's toolchain
+        env:
+          RESOLVED: ${{ steps.resolve.outputs.go-version }}
+        run: |
+          if [[ "$RESOLVED" != "1.27.4" ]]; then
+            echo "expected 1.27.4, got '$RESOLVED'" >&2
+            exit 1
+          fi
+
+  test-go-ci:
+    name: Test go-ci on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubicloud-standard-2]
+    uses: ./.github/workflows/go-ci.yaml
+    with:
+      runs-on: ${{ matrix.runner }}
+      working-directory: tests/go-ci/fixture
+
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs:
+      - lint
+      - checks
+      - test
+      - pr-title
+      - renovate-config
+      - test-resolve-go-version
+      - test-go-ci
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"$NEEDS")
+          if [[ -n "$failed" ]]; then
+            echo "not successful:" >&2
+            echo "$failed" >&2
+            exit 1
+          fi

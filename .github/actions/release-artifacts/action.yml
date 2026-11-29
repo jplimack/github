@@ -1,0 +1,140 @@
+name: Release artifacts
+description: The shared tail of every release workflow. Checksum the built files, produce the SBOM, scan, build-inputs and evidence predicates, sign everything to GitHub and the public Sigstore log, optionally attach the files to a GitHub release, and verify the signatures pinned to the calling workflow. Needs this repository checked out at .jp (the self-checkout) and must run inside a reusable workflow, which is the SLSA Build L3 boundary.
+inputs:
+  dist:
+    description: Directory holding the built release files (archives, tarballs).
+    required: true
+  source:
+    description: Source directory for the SBOM and the vulnerability scan; its lockfiles are what is scanned.
+    required: false
+    default: .
+  tag:
+    description: Release tag to attach the files to. Needed only with upload.
+    required: false
+    default: ''
+  upload:
+    description: Attach the files and their signature bundles to the release for tag. With immutable releases, assets must be attached before the release is published (use a draft release).
+    required: false
+    default: 'false'
+  mode:
+    description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
+    required: false
+    default: production
+  backends:
+    description: Signing backends, github and/or cosign.
+    required: false
+    default: github,cosign
+  fail-on-severity:
+    description: Do not sign when the scan finds this severity or worse (LOW, MEDIUM, HIGH, CRITICAL), or never with none.
+    required: false
+    default: CRITICAL
+  signer-workflow:
+    description: The calling workflow as owner/repo/.github/workflows/file.yaml, which verification is pinned to.
+    required: true
+  signer-digest:
+    description: Commit SHA of the calling workflow, which verification is pinned to.
+    required: true
+  stages:
+    description: Stage results for the test evidence, one name=result per line.
+    required: false
+    default: |
+      build=success
+  tools:
+    description: Tool versions for the test evidence, one name=version per line.
+    required: false
+    default: ''
+  token:
+    description: Token for the attestation API and, with upload, for the release.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Checksum the files
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        DIST: ${{ inputs.dist }}
+      run: |
+        "$ACTION_PATH/../../../scripts/release-checksums.sh" "$DIST"
+        # Remember what was built, before signature bundles are added next to it.
+        find "$DIST" -maxdepth 1 -type f | sort > "$RUNNER_TEMP/release-subjects.txt"
+    - id: sbom
+      uses: ./.jp/.github/actions/sbom
+      with:
+        target: ${{ inputs.source }}
+        output: ${{ runner.temp }}/sbom.spdx.json
+    - id: scan
+      uses: ./.jp/.github/actions/vuln-scan
+      with:
+        kind: fs
+        target: ${{ inputs.source }}
+        fail-on-severity: ${{ inputs.fail-on-severity }}
+        cache-db: 'false'
+        output-dir: ${{ runner.temp }}/scan
+    - id: inputs
+      uses: ./.jp/.github/actions/build-inputs
+      with:
+        root: .jp
+        output: ${{ runner.temp }}/build-inputs.json
+        strict: 'false'
+    - id: evidence
+      uses: ./.jp/.github/actions/evidence
+      with:
+        stages: ${{ inputs.stages }}
+        tools: |
+          ${{ inputs.tools }}
+          syft=${{ steps.sbom.outputs.tool-version }}
+          trivy=${{ steps.scan.outputs.tool-version }}
+    - name: Sign the provenance and the evidence
+      uses: ./.jp/.github/actions/attest
+      with:
+        mode: ${{ inputs.mode }}
+        backends: ${{ inputs.backends }}
+        subject-path: ${{ inputs.dist }}/*
+        sbom-path: ${{ steps.sbom.outputs.path }}
+        vuln-path: ${{ steps.scan.outputs.predicate-path }}
+        review-path: ${{ steps.evidence.outputs.review-path }}
+        test-path: ${{ steps.evidence.outputs.test-path }}
+        inputs-path: ${{ steps.inputs.outputs.path }}
+    - name: Attach the files to the release
+      if: inputs.upload == 'true' && inputs.tag != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        DIST: ${{ inputs.dist }}
+      run: gh release upload "$TAG" "$DIST"/* --clobber
+    - name: Verify every file, pinned to the calling workflow and commit
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.token }}
+        REPOSITORY: ${{ github.repository }}
+        SIGNER_WORKFLOW: ${{ inputs.signer-workflow }}
+        SIGNER_DIGEST: ${{ inputs.signer-digest }}
+        SEVERITY: ${{ inputs.fail-on-severity }}
+      run: |
+        verify="$ACTION_PATH/../../../scripts/verify-attestation.sh"
+        severity=${SEVERITY^^}
+        first=true
+        while IFS= read -r file; do
+          [[ -n "$file" ]] || continue
+          attempts=1
+          if [[ "$first" == true ]]; then attempts=7; fi
+          first=false
+          for ((i = 1; i <= attempts; i++)); do
+            if "$verify" --subject "$file" --repo "$REPOSITORY" --signer-workflow "$SIGNER_WORKFLOW" --signer-digest "$SIGNER_DIGEST" \
+              --predicate-type https://slsa.dev/provenance/v1 \
+              --predicate-type https://in-toto.io/attestation/vulns/v0.1 \
+              --predicate-type https://jplimack.github.io/github/predicates/review-evidence/v1 \
+              --predicate-type https://jplimack.github.io/github/predicates/test-evidence/v1 \
+              --fail-on-severity "$severity" >> "$GITHUB_STEP_SUMMARY"; then
+              echo "verified $file"
+              continue 2
+            fi
+            if [[ "$i" -lt "$attempts" ]]; then sleep 10; fi
+          done
+          echo "could not verify $file" >&2
+          exit 1
+        done < "$RUNNER_TEMP/release-subjects.txt"

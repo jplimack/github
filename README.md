@@ -23,6 +23,10 @@ jobs:
 | node-setup | Composite action | [docs/node-setup.md](docs/node-setup.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | lint | Reusable workflow | [docs/lint.md](docs/lint.md) |
+| go-release | Reusable workflow | [docs/go-release.md](docs/go-release.md) |
+| node-release | Reusable workflow | [docs/node-release.md](docs/node-release.md) |
+| rust-release | Reusable workflow | [docs/rust-release.md](docs/rust-release.md) |
+| release-artifacts | Composite action | [docs/release-artifacts.md](docs/release-artifacts.md) |
 | oci-publish | Reusable workflow | [docs/oci-publish.md](docs/oci-publish.md) |
 | pr-size | Reusable workflow | [docs/pr-size.md](docs/pr-size.md) |
 | wait-for-checks | Reusable workflow | [docs/wait-for-checks.md](docs/wait-for-checks.md) |

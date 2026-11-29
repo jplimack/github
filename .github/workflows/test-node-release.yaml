@@ -1,0 +1,35 @@
+name: Test node-release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: packs, signs and verifies a package
+    uses: ./.github/workflows/node-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/node-ci/fixture
+      fail-on-severity: none
+      attest-mode: test
+
+  results:
+    name: a tarball was produced
+    needs: release
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - env:
+          TARBALL: ${{ needs.release.outputs.tarball }}
+        run: |
+          [[ "$TARBALL" == *.tgz ]] || { echo "unexpected tarball '$TARBALL'" >&2; exit 1; }

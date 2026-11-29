@@ -110,3 +110,17 @@ oci-publish	.github/workflows/test-oci-publish.yaml
 oci-publish	scripts/oci-tags.sh
 oci-publish	scripts/oci-push.sh
 oci-publish	tests/oci-publish/*
+go-release	.github/workflows/go-release.yaml
+go-release	.github/workflows/test-go-release.yaml
+go-release	scripts/go-build.sh
+go-release	tests/go-release/*
+node-release	.github/workflows/node-release.yaml
+node-release	.github/workflows/test-node-release.yaml
+rust-release	.github/workflows/rust-release.yaml
+rust-release	.github/workflows/test-rust-release.yaml
+rust-release	scripts/rust-package.sh
+rust-release	tests/rust-release/*
+release-artifacts	.github/actions/release-artifacts/*
+release-artifacts	.github/workflows/test-release-artifacts.yaml
+release-artifacts	scripts/release-checksums.sh
+release-artifacts	tests/release-artifacts/*

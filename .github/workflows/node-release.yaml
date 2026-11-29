@@ -1,0 +1,152 @@
+name: Node release
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        description: Directory that holds package.json, relative to the repository root.
+        type: string
+        default: .
+      package-manager:
+        description: npm, pnpm or yarn. auto detects from the packageManager field and the lockfile.
+        type: string
+        default: auto
+      node-version:
+        description: Node version. Empty reads .nvmrc, .node-version or package.json engines.node.
+        type: string
+        default: ''
+      publish:
+        description: Publish the package to the npm registry with provenance after it has been signed and verified.
+        type: boolean
+        default: false
+      registry:
+        description: npm registry URL, used with publish.
+        type: string
+        default: https://registry.npmjs.org
+      access:
+        description: public or restricted, used with publish.
+        type: string
+        default: public
+      tag:
+        description: Release tag to attach the tarball to. Needed only with upload.
+        type: string
+        default: ''
+      upload:
+        description: Attach the tarball and signature bundles to the release for tag. With immutable releases the release must still be a draft.
+        type: boolean
+        default: false
+      fail-on-severity:
+        description: Do not sign when the scan finds this severity or worse (LOW, MEDIUM, HIGH, CRITICAL), or never with none.
+        type: string
+        default: CRITICAL
+      backends:
+        description: Signing backends, github and/or cosign.
+        type: string
+        default: github,cosign
+      attest-mode:
+        description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
+        type: string
+        default: production
+    secrets:
+      npm-token:
+        description: npm token used with publish. Omit it when the package uses npm trusted publishing.
+        required: false
+    outputs:
+      tarball:
+        description: Name of the package tarball that was signed.
+        value: ${{ jobs.release.outputs.tarball }}
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Pack
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+          cache: 'false'
+      - name: Pack the package
+        working-directory: ${{ inputs.working-directory }}
+        run: npm pack --pack-destination "$RUNNER_TEMP/dist"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-npm
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Sign and verify
+    needs: pack
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    outputs:
+      tarball: ${{ steps.list.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-npm
+          path: dist
+      - id: list
+        run: echo "tarball=$(find dist -maxdepth 1 -name '*.tgz' -exec basename {} \; | head -1)" >> "$GITHUB_OUTPUT"
+      - uses: ./.jp/.github/actions/release-artifacts
+        with:
+          dist: dist
+          source: ${{ inputs.working-directory }}
+          tag: ${{ inputs.tag }}
+          upload: ${{ inputs.upload }}
+          mode: ${{ inputs.attest-mode }}
+          backends: ${{ inputs.backends }}
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
+          signer-digest: ${{ job.workflow_sha }}
+      - name: Publish to npm with provenance
+        if: inputs.publish
+        env:
+          TARBALL: ${{ steps.list.outputs.tarball }}
+          REGISTRY: ${{ inputs.registry }}
+          ACCESS: ${{ inputs.access }}
+          NODE_AUTH_TOKEN: ${{ secrets.npm-token }}
+        run: |
+          npmrc="$RUNNER_TEMP/publish.npmrc"
+          : > "$npmrc"
+          if [[ -n "$NODE_AUTH_TOKEN" ]]; then
+            # shellcheck disable=SC2016 # npm expands ${NODE_AUTH_TOKEN} itself, so it must stay literal here
+            printf '//%s/:_authToken=${NODE_AUTH_TOKEN}\n' "${REGISTRY#https://}" > "$npmrc"
+          fi
+          npm publish "dist/$TARBALL" --userconfig "$npmrc" --registry "$REGISTRY" --access "$ACCESS" --provenance

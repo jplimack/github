@@ -25,6 +25,10 @@ jobs:
       wait-for-checks: ${{ steps.areas.outputs.wait-for-checks }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       lint: ${{ steps.areas.outputs.lint }}
+      go-release: ${{ steps.areas.outputs.go-release }}
+      node-release: ${{ steps.areas.outputs.node-release }}
+      rust-release: ${{ steps.areas.outputs.rust-release }}
+      release-artifacts: ${{ steps.areas.outputs.release-artifacts }}
       helm-lint: ${{ steps.areas.outputs.helm-lint }}
       rust-ci: ${{ steps.areas.outputs.rust-ci }}
       rust-setup: ${{ steps.areas.outputs.rust-setup }}
@@ -279,6 +283,58 @@ jobs:
       statuses: read
     uses: ./.github/workflows/test-oci-publish.yaml
 
+  test-go-release:
+    name: Test go-release
+    needs: changes
+    if: needs.changes.outputs.go-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-go-release.yaml
+
+  test-node-release:
+    name: Test node-release
+    needs: changes
+    if: needs.changes.outputs.node-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-node-release.yaml
+
+  test-rust-release:
+    name: Test rust-release
+    needs: changes
+    if: needs.changes.outputs.rust-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-rust-release.yaml
+
+  test-release-artifacts:
+    name: Test release-artifacts
+    needs: changes
+    if: needs.changes.outputs.release-artifacts == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-release-artifacts.yaml
+
   test-lint:
     name: Test lint
     needs: changes
@@ -342,6 +398,10 @@ jobs:
       - test-release-please
       - test-pr-labeler
       - test-lint
+      - test-go-release
+      - test-node-release
+      - test-rust-release
+      - test-release-artifacts
       - test-oci-publish
       - test-pr-size
       - test-wait-for-checks

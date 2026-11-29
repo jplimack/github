@@ -19,6 +19,109 @@ on:
         description: govulncheck version to run.
         type: string
         default: v1.10.0 # renovate: datasource=github-tags depName=golang/vuln
+      lint:
+        description: Run the lint stage (golangci-lint).
+        type: boolean
+        default: true
+      golangci-lint-args:
+        description: Extra arguments for golangci-lint, for example "--timeout=10m".
+        type: string
+        default: ''
+      test:
+        description: Run the test stage.
+        type: boolean
+        default: true
+      race:
+        description: Run tests with the race detector.
+        type: boolean
+        default: true
+      coverage:
+        description: Collect and print coverage.
+        type: boolean
+        default: true
+      coverage-min:
+        description: Minimum total coverage in percent. Empty means no threshold.
+        type: string
+        default: ''
+      go-test-flags:
+        description: Extra flags for go test, space separated.
+        type: string
+        default: ''
+      test-timeout:
+        description: Value for go test -timeout, for example 10m. Empty keeps the Go default.
+        type: string
+        default: ''
+      packages:
+        description: Space separated package patterns for the test stage.
+        type: string
+        default: ./...
+      go-versions:
+        description: 'JSON array of Go versions to run the test stage on, for example ["1.26","1.27"]. Empty uses go.mod.'
+        type: string
+        default: ''
+      fuzz-time:
+        description: Fuzzing time per fuzz target, for example 30s. Empty skips the fuzz stage. The corpus is cached between runs.
+        type: string
+        default: ''
+      fuzz-packages:
+        description: Space separated package patterns searched for Fuzz targets.
+        type: string
+        default: ./...
+      integration:
+        description: Shell command for the integration stage. Empty with integration-tags empty skips the stage.
+        type: string
+        default: ''
+      integration-tags:
+        description: Build tags; when set and integration is empty the stage runs go test -tags over integration-packages.
+        type: string
+        default: ''
+      integration-packages:
+        description: Space separated package patterns for the tagged integration run.
+        type: string
+        default: ./...
+      integration-env:
+        description: Environment for the integration stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      integration-compose-file:
+        description: Optional docker compose file started before and stopped after the integration stage.
+        type: string
+        default: ''
+      e2e:
+        description: Shell command for the e2e stage. Empty skips the stage.
+        type: string
+        default: ''
+      e2e-env:
+        description: Environment for the e2e stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      e2e-setup:
+        description: Optional shell command run before the e2e command.
+        type: string
+        default: ''
+      vuln:
+        description: Run the vulnerability stage (govulncheck).
+        type: boolean
+        default: true
+    outputs:
+      lint-result:
+        description: Result of the lint stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.lint }}
+      test-result:
+        description: Result of the test stage.
+        value: ${{ jobs.results.outputs.test }}
+      fuzz-result:
+        description: Result of the fuzz stage.
+        value: ${{ jobs.results.outputs.fuzz }}
+      integration-result:
+        description: Result of the integration stage.
+        value: ${{ jobs.results.outputs.integration }}
+      e2e-result:
+        description: Result of the e2e stage.
+        value: ${{ jobs.results.outputs.e2e }}
+      vuln-result:
+        description: Result of the vulnerability stage.
+        value: ${{ jobs.results.outputs.vuln }}
 
 permissions:
   contents: read
@@ -26,6 +129,7 @@ permissions:
 jobs:
   lint:
     name: Lint
+    if: inputs.lint
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 15
     steps:
@@ -40,11 +144,17 @@ jobs:
         with:
           version: ${{ inputs.golangci-lint-version }}
           working-directory: ${{ inputs.working-directory }}
+          args: ${{ inputs.golangci-lint-args }}
 
   test:
-    name: Test
+    name: Test ${{ matrix.go-version }}
+    if: inputs.test
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ${{ fromJSON(inputs.go-versions || '[""]') }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
@@ -52,17 +162,131 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go-version }}
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Run tests
+        env:
+          GO_CI_PACKAGES: ${{ inputs.packages }}
+          GO_CI_RACE: ${{ inputs.race }}
+          GO_CI_COVERAGE: ${{ inputs.coverage }}
+          GO_CI_COVERAGE_MIN: ${{ inputs.coverage-min }}
+          GO_CI_TEST_FLAGS: ${{ inputs.go-test-flags }}
+          GO_CI_TEST_TIMEOUT: ${{ inputs.test-timeout }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" test
+
+  fuzz:
+    name: Fuzz
+    if: inputs.fuzz-time != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
-      - name: Run tests with the race detector
-        run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
-      - name: Report coverage
-        run: go tool cover -func=coverage.out | tail -n 1
+      - name: Find the fuzz corpus cache
+        id: corpus
+        run: echo "dir=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-${{ github.run_id }}
+          restore-keys: |
+            go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-
+      - name: Fuzz
+        env:
+          GO_CI_FUZZ_TIME: ${{ inputs.fuzz-time }}
+          GO_CI_FUZZ_PACKAGES: ${{ inputs.fuzz-packages }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" fuzz
+
+  integration:
+    name: Integration
+    if: inputs.integration != '' || inputs.integration-tags != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Run integration tests
+        env:
+          GO_CI_INTEGRATION: ${{ inputs.integration }}
+          GO_CI_INTEGRATION_TAGS: ${{ inputs.integration-tags }}
+          GO_CI_INTEGRATION_PACKAGES: ${{ inputs.integration-packages }}
+          GO_CI_STAGE_ENV: ${{ inputs.integration-env }}
+          GO_CI_COMPOSE_FILE: ${{ inputs.integration-compose-file }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" integration
+
+  e2e:
+    name: E2E
+    if: inputs.e2e != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Run e2e
+        env:
+          GO_CI_E2E: ${{ inputs.e2e }}
+          GO_CI_E2E_SETUP: ${{ inputs.e2e-setup }}
+          GO_CI_STAGE_ENV: ${{ inputs.e2e-env }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" e2e
 
   vulncheck:
     name: Vulnerability check
+    if: inputs.vuln
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 15
     defaults:
@@ -72,11 +296,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: Run govulncheck
         env:
-          GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
-        run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
+          GO_CI_GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" vuln
+
+  results:
+    name: Results
+    if: always()
+    needs: [lint, test, fuzz, integration, e2e, vulncheck]
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ needs.lint.result }}
+      test: ${{ needs.test.result }}
+      fuzz: ${{ needs.fuzz.result }}
+      integration: ${{ needs.integration.result }}
+      e2e: ${{ needs.e2e.result }}
+      vuln: ${{ needs.vulncheck.result }}
+    steps:
+      - name: Report stage results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -r 'to_entries[] | "\(.key)=\(.value.result)"' <<<"$NEEDS"

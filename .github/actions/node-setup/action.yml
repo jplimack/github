@@ -1,0 +1,55 @@
+name: Node setup
+description: Detect the package manager and Node version of a project, set Node up (with the package manager cache) and install dependencies from the lockfile.
+inputs:
+  working-directory:
+    description: Directory that holds package.json, relative to the repository root.
+    required: false
+    default: .
+  package-manager:
+    description: npm, pnpm or yarn. auto detects from the packageManager field and the lockfile.
+    required: false
+    default: auto
+  node-version:
+    description: Node version. Empty reads .nvmrc, .node-version or package.json engines.node, else the latest LTS.
+    required: false
+    default: ''
+  cache:
+    description: Cache the package manager store. Turn off for release builds.
+    required: false
+    default: 'true'
+outputs:
+  package-manager:
+    description: The package manager that was detected or requested.
+    value: ${{ steps.detect.outputs.package-manager }}
+runs:
+  using: composite
+  steps:
+    - id: detect
+      shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/node-setup.sh
+        DIR: ${{ inputs.working-directory }}
+        PM: ${{ inputs.package-manager }}
+        NODE_VERSION: ${{ inputs.node-version }}
+      run: '"$SCRIPT" detect "$DIR" "$PM" "$NODE_VERSION" >> "$GITHUB_OUTPUT"'
+    - shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/node-setup.sh
+        DIR: ${{ inputs.working-directory }}
+        PM: ${{ steps.detect.outputs.package-manager }}
+      run: '"$SCRIPT" prepare "$DIR" "$PM"'
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ steps.detect.outputs.node-version }}
+        node-version-file: ${{ steps.detect.outputs.node-version-file }}
+        cache: ${{ inputs.cache == 'true' && steps.detect.outputs.package-manager || '' }}
+        cache-dependency-path: |
+          ${{ inputs.working-directory }}/package-lock.json
+          ${{ inputs.working-directory }}/pnpm-lock.yaml
+          ${{ inputs.working-directory }}/yarn.lock
+    - shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/node-setup.sh
+        DIR: ${{ inputs.working-directory }}
+        PM: ${{ steps.detect.outputs.package-manager }}
+      run: '"$SCRIPT" install "$DIR" "$PM"'

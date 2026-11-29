@@ -10,6 +10,14 @@ conventional-commits	tests/conventional-commits/*
 go-ci	.github/workflows/go-ci.yaml
 go-ci	.github/workflows/test-go-ci.yaml
 go-ci	tests/go-ci/*
+node-ci	.github/workflows/node-ci.yaml
+node-ci	.github/workflows/test-node-ci.yaml
+node-ci	.github/actions/node-setup/*
+node-ci	tests/node-ci/*
+node-setup	.github/actions/node-setup/*
+node-setup	.github/workflows/test-node-setup.yaml
+node-setup	tests/node-setup/*
+node-setup	tests/node-ci/*
 pr-comment	.github/actions/pr-comment/*
 pr-comment	.github/workflows/test-pr-comment.yaml
 pr-comment	tests/pr-comment/*

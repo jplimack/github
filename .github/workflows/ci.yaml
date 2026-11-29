@@ -22,6 +22,8 @@ jobs:
       api-budget: ${{ steps.areas.outputs.api-budget }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
+      node-ci: ${{ steps.areas.outputs.node-ci }}
+      node-setup: ${{ steps.areas.outputs.node-setup }}
       pr-comment: ${{ steps.areas.outputs.pr-comment }}
       release-please: ${{ steps.areas.outputs.release-please }}
       renovate: ${{ steps.areas.outputs.renovate }}
@@ -129,6 +131,18 @@ jobs:
     if: needs.changes.outputs.go-ci == 'true'
     uses: ./.github/workflows/test-go-ci.yaml
 
+  test-node-ci:
+    name: Test node-ci
+    needs: changes
+    if: needs.changes.outputs.node-ci == 'true'
+    uses: ./.github/workflows/test-node-ci.yaml
+
+  test-node-setup:
+    name: Test node-setup
+    needs: changes
+    if: needs.changes.outputs.node-setup == 'true'
+    uses: ./.github/workflows/test-node-setup.yaml
+
   test-api-budget:
     name: Test api-budget
     needs: changes
@@ -197,6 +211,8 @@ jobs:
       - renovate-config
       - test-conventional-commits
       - test-go-ci
+      - test-node-ci
+      - test-node-setup
       - test-api-budget
       - test-pr-comment
       - test-release-please

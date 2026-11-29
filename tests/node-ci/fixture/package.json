@@ -1,0 +1,20 @@
+{
+  "name": "node-ci-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:coverage": "node --test --experimental-test-coverage \"src/**/*.test.ts\"",
+    "integration": "node --test \"integration/**/*.test.ts\"",
+    "build": "tsc --outDir dist --noEmit false"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

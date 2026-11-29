@@ -1,0 +1,47 @@
+name: Test node-setup
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  node-setup:
+    name: node-setup detects ${{ matrix.expect-pm }} in ${{ matrix.fixture }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fixture: fixture
+            expect-pm: npm
+            expect-node: '24'
+            runner: ubuntu-latest
+          - fixture: fixture-pnpm
+            expect-pm: pnpm
+            expect-node: ''
+            runner: ubuntu-latest
+          - fixture: fixture
+            expect-pm: npm
+            expect-node: '24'
+            runner: ubicloud-standard-2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/node-setup
+        with:
+          working-directory: tests/node-ci/${{ matrix.fixture }}
+      - name: The detected manager and Node match the fixture
+        env:
+          GOT_PM: ${{ steps.setup.outputs.package-manager }}
+          WANT_PM: ${{ matrix.expect-pm }}
+          WANT_NODE: ${{ matrix.expect-node }}
+        run: |
+          [[ ${GOT_PM} == "${WANT_PM}" ]] || { echo "package manager ${GOT_PM}, want ${WANT_PM}" >&2; exit 1; }
+          got_node=$(node --version)
+          [[ -z ${WANT_NODE} || ${got_node} == "v${WANT_NODE}."* ]] || { echo "node ${got_node}, want ${WANT_NODE}" >&2; exit 1; }
+          "${GOT_PM}" --version

@@ -19,6 +19,8 @@ jobs:
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
 | release-please | Reusable workflow | [docs/release-please.md](docs/release-please.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
+| node-ci | Reusable workflow | [docs/node-ci.md](docs/node-ci.md) |
+| node-setup | Composite action | [docs/node-setup.md](docs/node-setup.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
 | tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |

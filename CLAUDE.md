@@ -3,10 +3,11 @@
 ## Rules and skills
 | Loads | Rules |
 |---|---|
-| Always | `charlotte.md` · `invariants.md` |
+| Always | `charlotte.md` · `invariants.md` · `dry.md` · `small-prs.md` |
 | `.github/workflows/**`, `.github/actions/**` | `workflows.md` |
+| `.github/**`, `scripts/**`, `docs/**` | `slsa.md` |
 
-Skills: `charlotte-groom` (make the backlog ready), `charlotte-feature` (build a ready task or a feature),
+Project skill: `add-workflow` (every new workflow or action). Skills: `charlotte-groom` (make the backlog ready), `charlotte-feature` (build a ready task or a feature),
 `charlotte-improve` (fix the rules and skills that misled), plus user-scope `github-actions`, `ci-drift`.
 
 ## Gotchas

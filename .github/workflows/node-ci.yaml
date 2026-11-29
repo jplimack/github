@@ -272,12 +272,14 @@ jobs:
           working-directory: ${{ inputs.working-directory }}
           package-manager: ${{ inputs.package-manager }}
           node-version: ${{ inputs.node-version }}
-      - if: inputs.playwright-browsers != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: browsers
+        if: inputs.playwright-browsers != ''
+        uses: ./.jp/.github/actions/tool-cache
         with:
+          tool: playwright
+          version: v1
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles(format('{0}/package-lock.json', inputs.working-directory), format('{0}/pnpm-lock.yaml', inputs.working-directory), format('{0}/yarn.lock', inputs.working-directory)) }}
-          restore-keys: playwright-${{ runner.os }}-
+          hash-files: ${{ inputs.working-directory }}/*lock*
       - name: Run e2e
         env:
           NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
@@ -287,6 +289,15 @@ jobs:
           NODE_CI_PLAYWRIGHT: ${{ inputs.playwright-browsers }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
         run: bash "$STAGE_SCRIPT" e2e
+      - if: inputs.playwright-browsers != ''
+        uses: ./.jp/.github/actions/tool-cache
+        with:
+          mode: save
+          tool: playwright
+          version: v1
+          path: ~/.cache/ms-playwright
+          hash-files: ${{ inputs.working-directory }}/*lock*
+          cache-hit: ${{ steps.browsers.outputs.cache-hit }}
 
   vuln:
     name: Vulnerability check

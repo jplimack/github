@@ -6,6 +6,7 @@ Go, Node/TypeScript and Rust pipelines share one set of stage names and input na
 |---|---|
 | [go-ci](go-ci.md) | Go |
 | [node-ci](node-ci.md) | Node and TypeScript |
+| [rust-ci](rust-ci.md) | Rust |
 
 ## Stages
 

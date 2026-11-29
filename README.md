@@ -25,6 +25,9 @@ jobs:
 | lint | Reusable workflow | [docs/lint.md](docs/lint.md) |
 | pr-size | Reusable workflow | [docs/pr-size.md](docs/pr-size.md) |
 | wait-for-checks | Reusable workflow | [docs/wait-for-checks.md](docs/wait-for-checks.md) |
+| helm-lint | Reusable workflow | [docs/helm-lint.md](docs/helm-lint.md) |
+| rust-ci | Reusable workflow | [docs/rust-ci.md](docs/rust-ci.md) |
+| rust-setup | Composite action | [docs/rust-setup.md](docs/rust-setup.md) |
 | build-inputs | Composite action | [docs/build-inputs.md](docs/build-inputs.md) |
 | pr-labeler | Reusable workflow | [docs/pr-labeler.md](docs/pr-labeler.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |

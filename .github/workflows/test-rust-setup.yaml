@@ -1,0 +1,29 @@
+name: Test rust-setup
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-setup:
+    name: rust-setup installs the toolchain and components
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/rust-setup
+        with:
+          working-directory: tests/rust-ci/fixture
+          components: clippy rustfmt
+      - name: The toolchain and components are there
+        env:
+          VERSION: ${{ steps.setup.outputs.version }}
+        run: |
+          [[ "$VERSION" == rustc* ]] || { echo "unexpected version output '$VERSION'" >&2; exit 1; }
+          cargo clippy --version
+          cargo fmt --version

@@ -1,0 +1,443 @@
+name: Rust CI
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        description: Directory of the Cargo workspace, relative to the repository root.
+        type: string
+        default: .
+      toolchain:
+        description: 'Toolchain for every stage except the test matrix, fuzz and msrv: stable, beta, nightly or a version.'
+        type: string
+        default: stable
+      toolchains:
+        description: JSON array of toolchains to run the test stage on, for example ["stable","beta"]. Empty uses toolchain.
+        type: string
+        default: ''
+      fmt:
+        description: Run cargo fmt --check.
+        type: boolean
+        default: true
+      lint:
+        description: Run clippy.
+        type: boolean
+        default: true
+      clippy-args:
+        description: Extra whitespace-separated arguments for cargo clippy.
+        type: string
+        default: ''
+      deny-warnings:
+        description: Pass -D warnings to clippy.
+        type: boolean
+        default: true
+      test:
+        description: Run the test stage.
+        type: boolean
+        default: true
+      nextest:
+        description: Use cargo-nextest instead of cargo test.
+        type: boolean
+        default: false
+      test-args:
+        description: Extra whitespace-separated arguments for the test command.
+        type: string
+        default: ''
+      doc:
+        description: Build the docs with rustdoc warnings denied.
+        type: boolean
+        default: true
+      msrv:
+        description: Minimum supported Rust version, for example 1.80.0. Empty skips the msrv check.
+        type: string
+        default: ''
+      fuzz-time:
+        description: Fuzzing time per target, for example 30s or 2m. Empty skips the fuzz stage. Needs a cargo-fuzz fuzz directory under working-directory.
+        type: string
+        default: ''
+      fuzz-toolchain:
+        description: Toolchain cargo-fuzz runs on. It needs nightly.
+        type: string
+        default: nightly
+      integration:
+        description: Shell command for the integration stage. Empty skips the stage.
+        type: string
+        default: ''
+      integration-env:
+        description: Environment for the integration stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      e2e:
+        description: Shell command for the e2e stage. Empty skips the stage.
+        type: string
+        default: ''
+      e2e-env:
+        description: Environment for the e2e stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      e2e-setup:
+        description: Optional shell command run before the e2e command.
+        type: string
+        default: ''
+      vuln:
+        description: Run cargo audit.
+        type: boolean
+        default: true
+      deny:
+        description: Also run cargo deny check (needs a deny.toml).
+        type: boolean
+        default: false
+      build:
+        description: Run a release build.
+        type: boolean
+        default: false
+      build-args:
+        description: Extra whitespace-separated arguments for cargo build.
+        type: string
+        default: ''
+    outputs:
+      fmt-result:
+        description: Result of the fmt stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.fmt }}
+      lint-result:
+        description: Result of the lint stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.lint }}
+      test-result:
+        description: Result of the test stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.test }}
+      doc-result:
+        description: Result of the doc stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.doc }}
+      msrv-result:
+        description: Result of the msrv stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.msrv }}
+      fuzz-result:
+        description: Result of the fuzz stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.fuzz }}
+      integration-result:
+        description: Result of the integration stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.integration }}
+      e2e-result:
+        description: Result of the e2e stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.e2e }}
+      vuln-result:
+        description: Result of the vuln stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.vuln }}
+      build-result:
+        description: Result of the build stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.build }}
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    name: Format
+    if: inputs.fmt
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+          components: rustfmt
+      - name: Run fmt
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" fmt
+
+  lint:
+    name: Lint
+    if: inputs.lint
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+          components: clippy
+      - name: Run lint
+        env:
+          RUST_CI_CLIPPY_ARGS: ${{ inputs.clippy-args }}
+          RUST_CI_DENY_WARNINGS: ${{ inputs.deny-warnings }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" lint
+
+  test:
+    name: Test ${{ matrix.toolchain }}
+    if: inputs.test
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ${{ fromJSON(inputs.toolchains || format('[{0}]', toJSON(inputs.toolchain))) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ matrix.toolchain }}
+          tools: ${{ inputs.nextest && 'cargo-nextest' || '' }}
+      - name: Run test
+        env:
+          RUST_CI_NEXTEST: ${{ inputs.nextest }}
+          RUST_CI_TEST_ARGS: ${{ inputs.test-args }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" test
+
+  doc:
+    name: Docs
+    if: inputs.doc
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+      - name: Run doc
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" doc
+
+  msrv:
+    name: MSRV ${{ inputs.msrv }}
+    if: inputs.msrv != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.msrv }}
+      - name: Run msrv
+        env:
+          RUST_CI_MSRV: ${{ inputs.msrv }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" msrv
+
+  fuzz:
+    name: Fuzz
+    if: inputs.fuzz-time != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.fuzz-toolchain }}
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Run fuzz
+        env:
+          RUST_CI_FUZZ_TIME: ${{ inputs.fuzz-time }}
+          RUST_CI_FUZZ_TOOLCHAIN: ${{ inputs.fuzz-toolchain }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" fuzz
+
+  integration:
+    name: Integration
+    if: inputs.integration != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+      - name: Run integration
+        env:
+          RUST_CI_INTEGRATION: ${{ inputs.integration }}
+          RUST_CI_STAGE_ENV: ${{ inputs.integration-env }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" integration
+
+  e2e:
+    name: E2E
+    if: inputs.e2e != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+      - name: Run e2e
+        env:
+          RUST_CI_E2E: ${{ inputs.e2e }}
+          RUST_CI_E2E_SETUP: ${{ inputs.e2e-setup }}
+          RUST_CI_STAGE_ENV: ${{ inputs.e2e-env }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" e2e
+
+  vuln:
+    name: Vulnerability check
+    if: inputs.vuln
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+          tools: cargo-audit,cargo-deny
+      - name: Run cargo audit
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" audit
+
+      - name: Run cargo deny
+        if: inputs.deny
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" deny
+
+  build:
+    name: Build
+    if: inputs.build
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: ./.jp/.github/actions/rust-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          toolchain: ${{ inputs.toolchain }}
+      - name: Run build
+        env:
+          RUST_CI_BUILD_ARGS: ${{ inputs.build-args }}
+        run: bash "$GITHUB_WORKSPACE/.jp/scripts/rust-ci-stage.sh" build
+
+  results:
+    name: Results
+    if: always()
+    needs: [fmt, lint, test, doc, msrv, fuzz, integration, e2e, vuln, build]
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      fmt: ${{ needs.fmt.result }}
+      lint: ${{ needs.lint.result }}
+      test: ${{ needs.test.result }}
+      doc: ${{ needs.doc.result }}
+      msrv: ${{ needs.msrv.result }}
+      fuzz: ${{ needs.fuzz.result }}
+      integration: ${{ needs.integration.result }}
+      e2e: ${{ needs.e2e.result }}
+      vuln: ${{ needs.vuln.result }}
+      build: ${{ needs.build.result }}
+    steps:
+      - name: Report stage results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -r 'to_entries[] | "\(.key)=\(.value.result)"' <<<"$NEEDS"

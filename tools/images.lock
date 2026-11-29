@@ -13,3 +13,7 @@ hadolint hadolint/hadolint sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8
 markdownlint davidanson/markdownlint-cli2 sha256:c768e94d8bb161c449bde28f60656929ca1f02c3010a405f65c9cac71563a889 none # renovate: datasource=docker depName=davidanson/markdownlint-cli2 tag=v0.24.2
 shellcheck koalaman/shellcheck sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d none # renovate: datasource=docker depName=koalaman/shellcheck tag=v0.11.0
 shfmt mvdan/shfmt sha256:8c06884a35683d8763fba6c0d9484d11a61a96da65f8d497d6f625825a6043f2 none # renovate: datasource=docker depName=mvdan/shfmt tag=v3.14.1
+helm alpine/helm sha256:a3b9d617c0c30a6c488cebb429c4ba83995a26dc2184599af5fd408a361b2e67 none # renovate: datasource=docker depName=alpine/helm tag=4.3.2
+kubeconform ghcr.io/yannh/kubeconform sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e none # renovate: datasource=docker depName=ghcr.io/yannh/kubeconform tag=v0.8.0
+kube-linter stackrox/kube-linter sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 none # renovate: datasource=docker depName=stackrox/kube-linter tag=v0.8.3
+helm-docs jnorwood/helm-docs sha256:7e562b49ab6b1dbc50c3da8f2dd6ffa8a5c6bba327b1c6335cc15ce29267979c none # renovate: datasource=docker depName=jnorwood/helm-docs tag=v1.14.2

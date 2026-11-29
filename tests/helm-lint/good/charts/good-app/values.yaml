@@ -1,0 +1,7 @@
+# -- Number of replicas.
+replicaCount: 1
+image:
+  # -- Image repository.
+  repository: nginx
+  # -- Image tag, pinned.
+  tag: "1.27.1"

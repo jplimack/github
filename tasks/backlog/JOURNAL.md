@@ -15,3 +15,9 @@ Decisions taken while building, to confirm in grooming:
 - T-0010 tests the passing fixture on two runner labels only; a failing fixture cannot be an expected failure of a reusable-workflow job.
 - T-0014 and T-0015 were each built whole; grooming still flags them as too wide.
 - Release secrets are the variable `APP_CLIENT_ID` and secret `APP_PRIVATE_KEY` (the action takes a client id), not `APP_ID` as ADR-0001 says.
+
+## 2026-11-29 — first run on GitHub
+
+PR #1 passed all 13 checks on the first run, including `go-ci` on `ubuntu-latest` and `ubicloud-standard-2` and `ci-gate`. After merge, release-please opened release PR #2 (1.0.0, via a `Release-As` footer); CI ran on it, which confirms the App token triggers workflows. Merging it created `v1.0.0`, and the floating-tags job moved `v1` and `v1.0` to the same commit (checked with `git rev-parse`). The `main` ruleset is active. D-001 to D-006 are all answered.
+
+Still not evidenced: Renovate opening its first PR, and a minor or patch release moving `v1` and `v1.x` forward (covered by the local tag tests only). The GitHub App is installed on all repositories, not only this one.

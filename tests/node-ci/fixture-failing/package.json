@@ -1,0 +1,11 @@
+{
+  "name": "node-ci-fixture-failing",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "node -e \"process.exit(1)\"",
+    "typecheck": "node -e \"process.exit(1)\"",
+    "test": "node -e \"process.exit(1)\"",
+    "build": "node -e \"process.exit(1)\""
+  }
+}

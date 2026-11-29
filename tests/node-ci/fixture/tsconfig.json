@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "strict": true,
+    "rootDir": "src",
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": true,
+    "allowImportingTsExtensions": true,
+    "types": [],
+    "lib": ["es2022"]
+  },
+  "include": ["src/index.ts", "src/add.ts"]
+}

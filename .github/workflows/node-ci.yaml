@@ -1,0 +1,371 @@
+name: Node CI
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        description: Directory that holds package.json, relative to the repository root.
+        type: string
+        default: .
+      package-manager:
+        description: npm, pnpm or yarn. auto detects from the packageManager field and the lockfile.
+        type: string
+        default: auto
+      node-version:
+        description: Node version. Empty reads .nvmrc, .node-version or package.json engines.node, else the latest LTS.
+        type: string
+        default: ''
+      node-versions:
+        description: 'JSON array of Node versions to run the test stage on, for example ["22","24"]. Empty uses node-version.'
+        type: string
+        default: ''
+      lint:
+        description: Run the lint stage.
+        type: boolean
+        default: true
+      lint-command:
+        description: Lint command. Empty runs the lint script from package.json and skips the stage when there is none.
+        type: string
+        default: ''
+      typecheck:
+        description: Run the typecheck stage.
+        type: boolean
+        default: true
+      typecheck-command:
+        description: Typecheck command. Empty runs the typecheck script, else tsc --noEmit when tsconfig.json exists, else skips.
+        type: string
+        default: ''
+      test:
+        description: Run the test stage.
+        type: boolean
+        default: true
+      test-command:
+        description: Test command. Empty runs the test script from package.json.
+        type: string
+        default: ''
+      coverage:
+        description: Run the test:coverage script instead of test when package.json has one.
+        type: boolean
+        default: true
+      integration:
+        description: Shell command for the integration stage. Empty skips the stage.
+        type: string
+        default: ''
+      integration-env:
+        description: Environment for the integration stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      e2e:
+        description: Shell command for the e2e stage. Empty skips the stage.
+        type: string
+        default: ''
+      e2e-env:
+        description: Environment for the e2e stage, one KEY=VALUE per line.
+        type: string
+        default: ''
+      e2e-setup:
+        description: Optional shell command run before the e2e command.
+        type: string
+        default: ''
+      playwright-browsers:
+        description: Space separated Playwright browsers to install (and cache) for the e2e stage, for example "chromium". Empty installs none.
+        type: string
+        default: ''
+      vuln:
+        description: Run the vulnerability stage (package manager audit).
+        type: boolean
+        default: true
+      audit-level:
+        description: Lowest audit severity that fails the stage (low, moderate, high or critical).
+        type: string
+        default: high
+      build:
+        description: Run the build stage.
+        type: boolean
+        default: true
+      build-command:
+        description: Build command. Empty runs the build script from package.json and skips the stage when there is none.
+        type: string
+        default: ''
+    outputs:
+      lint-result:
+        description: Result of the lint stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.lint }}
+      typecheck-result:
+        description: Result of the typecheck stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.typecheck }}
+      test-result:
+        description: Result of the test stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.test }}
+      integration-result:
+        description: Result of the integration stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.integration }}
+      e2e-result:
+        description: Result of the e2e stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.e2e }}
+      vuln-result:
+        description: Result of the vuln stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.vuln }}
+      build-result:
+        description: Result of the build stage (success, failure, cancelled or skipped).
+        value: ${{ jobs.results.outputs.build }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    if: inputs.lint
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - name: Run lint
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_LINT_COMMAND: ${{ inputs.lint-command }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" lint
+
+  typecheck:
+    name: Typecheck
+    if: inputs.typecheck
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - name: Run typecheck
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_TYPECHECK_COMMAND: ${{ inputs.typecheck-command }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" typecheck
+
+  test:
+    name: Test ${{ matrix.node-version }}
+    if: inputs.test
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ${{ fromJSON(inputs.node-versions || format('[{0}]', toJSON(inputs.node-version))) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ matrix.node-version }}
+      - name: Run test
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_TEST_COMMAND: ${{ inputs.test-command }}
+          NODE_CI_COVERAGE: ${{ inputs.coverage }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" test
+
+  integration:
+    name: Integration
+    if: inputs.integration != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - name: Run integration
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_INTEGRATION: ${{ inputs.integration }}
+          NODE_CI_STAGE_ENV: ${{ inputs.integration-env }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" integration
+
+  e2e:
+    name: E2E
+    if: inputs.e2e != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - if: inputs.playwright-browsers != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles(format('{0}/package-lock.json', inputs.working-directory), format('{0}/pnpm-lock.yaml', inputs.working-directory), format('{0}/yarn.lock', inputs.working-directory)) }}
+          restore-keys: playwright-${{ runner.os }}-
+      - name: Run e2e
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_E2E: ${{ inputs.e2e }}
+          NODE_CI_E2E_SETUP: ${{ inputs.e2e-setup }}
+          NODE_CI_STAGE_ENV: ${{ inputs.e2e-env }}
+          NODE_CI_PLAYWRIGHT: ${{ inputs.playwright-browsers }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" e2e
+
+  vuln:
+    name: Vulnerability check
+    if: inputs.vuln
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - name: Run vuln
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_AUDIT_LEVEL: ${{ inputs.audit-level }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" vuln
+
+  build:
+    name: Build
+    if: inputs.build
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - name: Run build
+        env:
+          NODE_CI_PM: ${{ steps.node.outputs.package-manager }}
+          NODE_CI_BUILD_COMMAND: ${{ inputs.build-command }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" build
+
+  results:
+    name: Results
+    if: always()
+    needs: [lint, typecheck, test, integration, e2e, vuln, build]
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ needs.lint.result }}
+      typecheck: ${{ needs.typecheck.result }}
+      test: ${{ needs.test.result }}
+      integration: ${{ needs.integration.result }}
+      e2e: ${{ needs.e2e.result }}
+      vuln: ${{ needs.vuln.result }}
+      build: ${{ needs.build.result }}
+    steps:
+      - name: Report stage results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -r 'to_entries[] | "\(.key)=\(.value.result)"' <<<"$NEEDS"

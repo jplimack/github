@@ -5,6 +5,7 @@ Go, Node/TypeScript and Rust pipelines share one set of stage names and input na
 | Page | Language |
 |---|---|
 | [go-ci](go-ci.md) | Go |
+| [node-ci](node-ci.md) | Node and TypeScript |
 
 ## Stages
 
@@ -15,7 +16,9 @@ Go, Node/TypeScript and Rust pipelines share one set of stage names and input na
 | `fuzz` | Fuzzing for a fixed time | `fuzz-time` set |
 | `integration` | Tests that need more than the unit environment | `integration` command (or a language selector such as Go `integration-tags`) set |
 | `e2e` | End-to-end command against the built program | `e2e` command set |
-| `vuln` | Dependency vulnerability check | on by default (boolean `vuln`); `audit` in Node and Rust |
+| `vuln` | Dependency vulnerability check (`govulncheck`, package manager audit, `cargo audit`) | on by default (boolean `vuln`) |
+| `typecheck` | Type check (Node/TypeScript only) | on by default; skipped when the project has nothing to run |
+| `build` | Build (Node and Rust) | on by default; skipped when the project has nothing to run |
 
 Every stage is its own parallel job. Stages that are off are skipped, so `ci-gate`-style callers treat skipped as fine.
 
@@ -26,9 +29,9 @@ Every stage is its own parallel job. Stages that are off are skipped, so `ci-gat
 | `runs-on` | string | `ubuntu-latest` | Runner label for every job |
 | `working-directory` | string | `.` | Project directory relative to the repository root |
 | `lint` / `test` / `vuln` | boolean | `true` | Turn the stage off with `false` |
-| `test-timeout` | string | empty | Per-run test timeout, for example `10m` |
+| `test-timeout` | string | empty | Per-run test timeout, for example `10m` (Go) |
 | `coverage` | boolean | `true` | Collect and print coverage |
-| `coverage-min` | string | empty | Minimum total coverage in percent; empty means no threshold |
+| `coverage-min` | string | empty | Minimum total coverage in percent; empty means no threshold (Go, Rust; Node leaves thresholds to the test runner) |
 | `fuzz-time` | string | empty | Fuzzing time per target, for example `30s`; empty skips the stage |
 | `integration` | string | empty | Shell command; empty skips the stage unless a language selector is set |
 | `integration-env` / `e2e-env` | string | empty | Environment for the stage, one `KEY=VALUE` per line |

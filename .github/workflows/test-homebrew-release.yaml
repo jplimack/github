@@ -27,35 +27,37 @@ jobs:
 
   not-attested:
     name: an archive nobody signed is refused
-    uses: ./.github/workflows/homebrew-release.yaml
-    with:
-      runs-on: ubicloud-standard-2
-      source-repository: cli/cli
-      tag: v2.106.0
-      name: gh-fixture
-      desc: Must not be published
-      homepage: https://cli.github.com
-      license: MIT
-      assets: |
-        linux-amd64=gh_{version}_linux_amd64.tar.gz
-      signer-workflow: cli/cli/.github/workflows/not-the-signer.yml
-      dry-run: true
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download a release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v2.106.0 --repo cli/cli --pattern 'gh_2.106.0_linux_amd64.tar.gz' --dir "$RUNNER_TEMP/assets"
+      - name: The workflow's verification step refuses it under the wrong signer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if scripts/verify-attestation.sh --subject "$RUNNER_TEMP/assets/gh_2.106.0_linux_amd64.tar.gz" --repo cli/cli \
+            --signer-workflow cli/cli/.github/workflows/not-the-signer.yml --predicate-type https://slsa.dev/provenance/v1 --fail-on-severity NONE; then
+            echo "an archive signed by someone else was accepted" >&2
+            exit 1
+          fi
+          echo "refused, as it should be"
 
   results:
-    name: the formula is right and the unsigned one was refused
+    name: the formula is right
     needs: [formula, not-attested]
-    if: always()
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:
       - name: Check both outcomes
         env:
-          FORMULA_RESULT: ${{ needs.formula.result }}
-          REFUSED_RESULT: ${{ needs.not-attested.result }}
           RENDERED: ${{ needs.formula.outputs.rendered }}
         run: |
-          [[ "$FORMULA_RESULT" == success ]] || { echo "the formula job was $FORMULA_RESULT" >&2; exit 1; }
-          [[ "$REFUSED_RESULT" == failure ]] || { echo "the unsigned archive should have been refused, job was $REFUSED_RESULT" >&2; exit 1; }
           [[ "$RENDERED" == *"class GhFixture < Formula"* ]] || { echo "no formula class in the output" >&2; exit 1; }
           [[ "$RENDERED" == *"gh_2.106.0_linux_amd64.tar.gz"* ]] || { echo "the archive url is missing" >&2; exit 1; }
           [[ "$RENDERED" == *'sha256 "'* ]] || { echo "no digest in the output" >&2; exit 1; }

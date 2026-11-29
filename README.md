@@ -23,6 +23,8 @@ jobs:
 | node-setup | Composite action | [docs/node-setup.md](docs/node-setup.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | lint | Reusable workflow | [docs/lint.md](docs/lint.md) |
+| pr-size | Reusable workflow | [docs/pr-size.md](docs/pr-size.md) |
+| wait-for-checks | Reusable workflow | [docs/wait-for-checks.md](docs/wait-for-checks.md) |
 | build-inputs | Composite action | [docs/build-inputs.md](docs/build-inputs.md) |
 | pr-labeler | Reusable workflow | [docs/pr-labeler.md](docs/pr-labeler.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |

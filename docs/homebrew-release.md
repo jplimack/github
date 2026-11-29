@@ -61,4 +61,4 @@ Secrets: `tap-token` (a fine-grained token or app token that can push a branch a
 
 ## How it is tested
 
-`tests/homebrew-release/generate.test.sh` (32 assertions, every output checked with `ruby -c`) and `publish.test.sh` (21 assertions, against a real bare git repository) cover the scripts. [`test-homebrew-release.yaml`](../.github/workflows/test-homebrew-release.yaml) runs the workflow in dry-run mode on the attested GitHub CLI release (the formula must come out right) and proves an archive that is not attested by the pinned signer is refused.
+`tests/homebrew-release/generate.test.sh` (32 assertions, every output checked with `ruby -c`) and `publish.test.sh` (21 assertions, against a real bare git repository) cover the scripts. [`test-homebrew-release.yaml`](../.github/workflows/test-homebrew-release.yaml) runs the workflow in dry-run mode on the attested GitHub CLI release (the formula must come out right) and a plain job proves the verification step refuses an archive that is not attested by the pinned signer (a reusable-workflow call cannot be an expected failure).

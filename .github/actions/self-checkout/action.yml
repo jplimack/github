@@ -1,0 +1,42 @@
+name: Self checkout
+description: Check out the repository that holds the running reusable workflow at the exact commit it runs from, so the workflow can use its sibling actions and scripts at that same version. Fails if the checkout is not at that commit.
+inputs:
+  path:
+    description: Directory to check out into, relative to the workspace.
+    required: false
+    default: .jp
+  token:
+    description: Token used to fetch the repository. The default only reads public repositories other than the caller's.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  path:
+    description: Directory the repository was checked out into.
+    value: ${{ inputs.path }}
+  repository:
+    description: owner/name of the repository that holds the running workflow.
+    value: ${{ job.workflow_repository }}
+  sha:
+    description: Commit the running workflow was loaded from, now checked out.
+    value: ${{ job.workflow_sha }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: ${{ job.workflow_repository }}
+        ref: ${{ job.workflow_sha }}
+        path: ${{ inputs.path }}
+        token: ${{ inputs.token }}
+        persist-credentials: false
+    - name: Confirm the checkout is the running commit
+      shell: bash
+      env:
+        CHECKOUT_PATH: ${{ inputs.path }}
+        WANT: ${{ job.workflow_sha }}
+      run: |
+        got=$(git -C "$CHECKOUT_PATH" rev-parse HEAD)
+        if [[ -z "$WANT" || "$got" != "$WANT" ]]; then
+          echo "error: checked out '$got' but the workflow runs from '$WANT'" >&2
+          exit 1
+        fi

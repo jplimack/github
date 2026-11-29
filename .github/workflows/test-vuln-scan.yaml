@@ -1,0 +1,50 @@
+name: Test vuln-scan
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  vuln-scan:
+    name: vuln-scan finds, reports and gates
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: report
+        uses: ./.github/actions/vuln-scan
+        with:
+          target: tests/vuln-scan/vulnerable
+          fail-on-severity: none
+      - name: The vulnerable fixture produced findings and all three reports
+        env:
+          COUNTS: ${{ steps.report.outputs.counts }}
+          JSON: ${{ steps.report.outputs.json-path }}
+          SARIF: ${{ steps.report.outputs.sarif-path }}
+          PREDICATE: ${{ steps.report.outputs.predicate-path }}
+          DB: ${{ steps.report.outputs.db-updated-at }}
+        run: |
+          jq -e 'to_entries | map(.value) | add > 0' <<<"$COUNTS"
+          jq -e '.runs | length > 0' "$SARIF"
+          jq -e '.scanner.result | length > 0' "$PREDICATE"
+          test -s "$JSON"
+          test -n "$DB"
+      - id: gate
+        continue-on-error: true
+        uses: ./.github/actions/vuln-scan
+        with:
+          target: tests/vuln-scan/vulnerable
+          fail-on-severity: HIGH
+          output-dir: ${{ runner.temp }}/vuln-scan-gate
+      - name: The gate failed the vulnerable fixture
+        env:
+          OUTCOME: ${{ steps.gate.outcome }}
+        run: test "$OUTCOME" = failure
+      - uses: ./.github/actions/vuln-scan
+        with:
+          target: tests/vuln-scan/clean
+          output-dir: ${{ runner.temp }}/vuln-scan-clean

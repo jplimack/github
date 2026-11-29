@@ -9,7 +9,7 @@ readonly VERIFY_RE='^(none|gh-attestation:[A-Za-z0-9._-]+|cosign:https://[^=[:sp
 
 usage() {
   cat >&2 <<'EOF'
-usage: lock-lookup.sh [--field name|image|digest|verify|ref] <lock-file> <tool>
+usage: lock-lookup.sh [--field name|image|digest|verify|ref|tag] <lock-file> <tool>
 Prints the image reference (image@digest) by default.
 EOF
 }
@@ -55,6 +55,7 @@ main() {
       digest) echo "${digest}" ;;
       verify) echo "${verify}" ;;
       ref) echo "${image}@${digest}" ;;
+      tag) [[ ${line} =~ tag=([^[:space:]]+) ]] && echo "${BASH_REMATCH[1]}" || echo unknown ;;
       *) die "unknown field '${field}'" ;;
     esac
   done <"${lock}"

@@ -36,7 +36,8 @@ Callers grant `id-token: write`, `attestations: write`, `packages: write`. Rekor
 ## Premises
 - P1. Attestations plus a reusable workflow give SLSA v1 Build L3 — evidence: GitHub documentation.
 - P2. Private repositories need Enterprise Cloud for native attestations — evidence: GitHub documentation.
-- P3. The public-repo attest path writes a Rekor entry — evidence: assumption (spike S-1).
+- P3. The public-repo attest path writes a Rekor entry — evidence: confirmed by spike S-1 (2026-11-29). `actions/attest-build-provenance` and `actions/attest` (custom predicate) in a reusable workflow of this public repo each logged a DSSE entry in the public Rekor (log indexes 4183676211 and 4183676753, read back from `rekor.sigstore.dev/api/v1/log/entries`). The bundle in the attest step's output already holds the `tlogEntries`, so no extra cosign call is needed for Rekor on the GitHub path; cosign adds OCI referrers.
+- P4. A same-repo pull request run can mint an OIDC token and sign — evidence: confirmed by spike S-1. A `pull_request` run from a branch of this repo attested a throwaway file (Rekor 4183710201 and 4183710628); the signer ref is `refs/pull/<n>/merge`, so verifiers reject it when they pin the signer to a branch or tag ref. Fork PRs get no token (GitHub documentation, not re-tested).
 
 ## Constraints
 - C1. No artifact is published without the attestation set — enforced by: unenforced (verify-attestations workflow is a backlog task).

@@ -5,3 +5,11 @@
 actionlint rhysd/actionlint sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 none # renovate: datasource=docker depName=rhysd/actionlint tag=1.7.12
 syft ghcr.io/anchore/syft sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a none # renovate: datasource=docker depName=ghcr.io/anchore/syft tag=v1.57.2
 trivy ghcr.io/aquasecurity/trivy sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb cosign:https://token.actions.githubusercontent.com=^https://github\.com/aquasecurity/trivy/ # renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy tag=0.76.2
+alpine alpine sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 none # renovate: datasource=docker depName=alpine tag=3.23
+chart-testing quay.io/helmpack/chart-testing sha256:54317f2d93730ea9ca1236e3d79cd95d74110b8d733b6ab124e5829209b5f4e4 none # renovate: datasource=docker depName=quay.io/helmpack/chart-testing tag=v3.15.0
+editorconfig-checker mstruebing/editorconfig-checker sha256:2ba6232bfa0058f72f5f7d7816711590aa764afab1542af30b3ecb4553587918 none # renovate: datasource=docker depName=mstruebing/editorconfig-checker tag=4.0.2
+gitleaks ghcr.io/gitleaks/gitleaks sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f none # renovate: datasource=docker depName=ghcr.io/gitleaks/gitleaks tag=v8.30.1
+hadolint hadolint/hadolint sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d none # renovate: datasource=docker depName=hadolint/hadolint tag=v2.15.1
+markdownlint davidanson/markdownlint-cli2 sha256:c768e94d8bb161c449bde28f60656929ca1f02c3010a405f65c9cac71563a889 none # renovate: datasource=docker depName=davidanson/markdownlint-cli2 tag=v0.24.2
+shellcheck koalaman/shellcheck sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d none # renovate: datasource=docker depName=koalaman/shellcheck tag=v0.11.0
+shfmt mvdan/shfmt sha256:8c06884a35683d8763fba6c0d9484d11a61a96da65f8d497d6f625825a6043f2 none # renovate: datasource=docker depName=mvdan/shfmt tag=v3.14.1

@@ -20,7 +20,9 @@ jobs:
     outputs:
       actionlint: ${{ steps.areas.outputs.actionlint }}
       api-budget: ${{ steps.areas.outputs.api-budget }}
+      build-inputs: ${{ steps.areas.outputs.build-inputs }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
+      lint: ${{ steps.areas.outputs.lint }}
       go-ci: ${{ steps.areas.outputs.go-ci }}
       node-ci: ${{ steps.areas.outputs.node-ci }}
       node-setup: ${{ steps.areas.outputs.node-setup }}
@@ -178,6 +180,18 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-pr-labeler.yaml
 
+  test-lint:
+    name: Test lint
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
+    uses: ./.github/workflows/test-lint.yaml
+
+  test-build-inputs:
+    name: Test build-inputs
+    needs: changes
+    if: needs.changes.outputs.build-inputs == 'true'
+    uses: ./.github/workflows/test-build-inputs.yaml
+
   test-run-tool:
     name: Test run-tool
     needs: changes
@@ -228,6 +242,8 @@ jobs:
       - test-pr-comment
       - test-release-please
       - test-pr-labeler
+      - test-lint
+      - test-build-inputs
       - test-run-tool
       - test-tool-cache
       - test-self-checkout

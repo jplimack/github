@@ -58,3 +58,13 @@ shared	ci/areas.tsv
 shared	scripts/*
 shared	tests/lib.sh
 shared	tests/scripts/*
+lint	.github/workflows/lint.yaml
+lint	.github/workflows/test-lint.yaml
+lint	scripts/lint-tool.sh
+lint	scripts/lint-files.sh
+lint	tests/lint/*
+build-inputs	.github/actions/build-inputs/*
+build-inputs	.github/workflows/test-build-inputs.yaml
+build-inputs	scripts/build-inputs.sh
+build-inputs	scripts/build-inputs-fetch.sh
+build-inputs	tests/build-inputs/*

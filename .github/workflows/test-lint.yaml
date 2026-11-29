@@ -1,0 +1,45 @@
+name: Test lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    name: clean ${{ matrix.linter }}
+    strategy:
+      fail-fast: false
+      matrix:
+        linter: [shellcheck, shfmt, yamllint, hadolint, markdownlint, gitleaks, editorconfig-checker]
+    uses: ./.github/workflows/lint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      linters: ${{ matrix.linter }}
+      working-directory: tests/lint/${{ matrix.linter }}/clean
+
+  broken:
+    name: broken shellcheck fixture
+    uses: ./.github/workflows/lint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      linters: shellcheck
+      working-directory: tests/lint/shellcheck/broken
+      fail-on-findings: false
+
+  findings-are-reported:
+    name: findings are reported, not hidden
+    needs: broken
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - name: The broken fixture produced findings
+        env:
+          HAS: ${{ needs.broken.outputs.has-findings }}
+          LINTERS: ${{ needs.broken.outputs.linters-with-findings }}
+        run: |
+          if [[ "$HAS" != true || "$LINTERS" != shellcheck ]]; then
+            echo "expected findings from shellcheck, got has-findings='$HAS' linters='$LINTERS'" >&2
+            exit 1
+          fi

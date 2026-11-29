@@ -1,0 +1,7 @@
+name: inner
+description: Fixture composite action that uses a deduplicated third-party action and a leaf action.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@1111111111111111111111111111111111111111 # v7.0.1
+    - uses: ./.github/actions/leaf

@@ -1,0 +1,99 @@
+name: Build inputs
+description: Record every workflow, composite action, third-party action, tool and base image that goes into a build as a build-inputs predicate, each by resolved commit SHA or digest. Fails when a third-party reference is not pinned to a full SHA (strict). Does not sign; the attest action signs the predicate with the artifact.
+inputs:
+  root:
+    description: Checkout of this repository at the running workflow commit (the self-checkout directory).
+    required: false
+    default: .jp
+  repository:
+    description: owner/name of the repository at root. Defaults to the repository that holds the running workflow.
+    required: false
+    default: ''
+  sha:
+    description: Commit that root is at. Defaults to the commit the running workflow was loaded from.
+    required: false
+    default: ''
+  entries:
+    description: Entry workflows relative to root, one per line. Defaults to the workflow that is running.
+    required: false
+    default: ''
+  all-workflows:
+    description: Record every workflow in the repository instead of entries. Used for release manifests.
+    required: false
+    default: 'false'
+  tools:
+    description: Tool versions to record, one name=version per line, for example go=1.27.1.
+    required: false
+    default: ''
+  images:
+    description: Base images to record, one per line, pinned by digest.
+    required: false
+    default: ''
+  tools-file:
+    description: run-tool's usage log. Its rows are recorded with the version from the lock file.
+    required: false
+    default: ${{ runner.temp }}/jp-tools-used.tsv
+  strict:
+    description: Fail when any reference is not pinned to a full commit SHA or digest.
+    required: false
+    default: 'true'
+  output:
+    description: File to write the predicate to.
+    required: false
+    default: build-inputs.json
+outputs:
+  path:
+    description: Predicate file.
+    value: ${{ steps.inputs.outputs.path }}
+  predicate-type:
+    description: Predicate type URI to pass to the attest action.
+    value: ${{ steps.inputs.outputs.predicate-type }}
+  unpinned:
+    description: Number of references that are not pinned.
+    value: ${{ steps.inputs.outputs.unpinned }}
+runs:
+  using: composite
+  steps:
+    - id: inputs
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ROOT: ${{ inputs.root }}
+        ENTRIES: ${{ inputs.entries }}
+        ALL: ${{ inputs.all-workflows }}
+        TOOLS: ${{ inputs.tools }}
+        IMAGES: ${{ inputs.images }}
+        TOOLS_FILE: ${{ inputs.tools-file }}
+        STRICT: ${{ inputs.strict }}
+        OUTPUT: ${{ inputs.output }}
+        REPO: ${{ inputs.repository || job.workflow_repository }}
+        SHA: ${{ inputs.sha || job.workflow_sha }}
+        WORKFLOW_REF: ${{ job.workflow_ref }}
+        RUN_REF: ${{ github.ref }}
+      run: |
+        script="$ACTION_PATH/../../../scripts/build-inputs.sh"
+        flags=(--root "$ROOT" --repo "$REPO" --sha "$SHA" --ref "$RUN_REF")
+        if [[ "$ALL" == true ]]; then
+          flags+=(--all)
+        elif [[ -n "$ENTRIES" ]]; then
+          while IFS= read -r e; do if [[ -n "$e" ]]; then flags+=(--entry "$e"); fi; done <<<"$ENTRIES"
+        else
+          entry=${WORKFLOW_REF#"$REPO"/}
+          flags+=(--entry "${entry%%@*}")
+        fi
+        while IFS= read -r t; do if [[ -n "$t" ]]; then flags+=(--tool "$t"); fi; done <<<"$TOOLS"
+        while IFS= read -r i; do if [[ -n "$i" ]]; then flags+=(--image "$i"); fi; done <<<"$IMAGES"
+        if [[ -f "$TOOLS_FILE" ]]; then flags+=(--tools-file "$TOOLS_FILE" --lock "$ACTION_PATH/../../../tools/images.lock"); fi
+        if [[ "$STRICT" == true ]]; then flags+=(--strict); fi
+        status=0
+        "$script" "${flags[@]}" > "$OUTPUT" || status=$?
+        {
+          echo "path=$OUTPUT"
+          echo "predicate-type=$("$script" --print-type)"
+          echo "unpinned=$(jq -r '.counts.unpinned' "$OUTPUT")"
+        } >> "$GITHUB_OUTPUT"
+        {
+          echo "### Build inputs"
+          jq -r '"\(.counts.workflows) workflows, \(.counts.actions) actions, \(.counts.docker) images, \(.counts.thirdParty) third-party, \(.counts.unpinned) not pinned"' "$OUTPUT"
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"

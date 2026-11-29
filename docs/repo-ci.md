@@ -9,7 +9,6 @@
 | Script tests | `make test` |
 | PR title | `scripts/check-pr-title.sh` on pull requests |
 | Renovate config | `make validate-renovate` |
-| Test resolve-go-version action | runs the action on a fixture and asserts the output |
 | Test go-ci | calls `go-ci` on a fixture, on `ubuntu-latest` and `ubicloud-standard-2` |
 | `ci-gate` | fails unless every job above succeeded (a skipped job fails it) |
 

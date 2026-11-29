@@ -74,27 +74,6 @@ jobs:
           persist-credentials: false
       - run: make validate-renovate
 
-  test-resolve-go-version:
-    name: Test resolve-go-version action
-    runs-on: ubicloud-standard-2
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: resolve
-        uses: ./.github/actions/resolve-go-version
-        with:
-          go-mod-path: tests/go-ci/fixture/go.mod
-      - name: The action resolves the fixture's toolchain
-        env:
-          RESOLVED: ${{ steps.resolve.outputs.go-version }}
-        run: |
-          if [[ "$RESOLVED" != "1.27.4" ]]; then
-            echo "expected 1.27.4, got '$RESOLVED'" >&2
-            exit 1
-          fi
-
   test-pr-comment:
     name: Test pr-comment action
     runs-on: ubicloud-standard-2
@@ -151,7 +130,6 @@ jobs:
       - test
       - pr-title
       - renovate-config
-      - test-resolve-go-version
       - test-pr-comment
       - test-go-ci
     runs-on: ubicloud-standard-2

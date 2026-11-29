@@ -1,0 +1,7 @@
+name: leaf
+description: Fixture composite action with no further uses.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo leaf

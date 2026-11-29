@@ -1,0 +1,16 @@
+name: entry
+on: workflow_call
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@1111111111111111111111111111111111111111 # v7.0.1
+      - uses: ./.jp/.github/actions/inner
+      - uses: "acme/composite/sub@2222222222222222222222222222222222222222" # v2.0.0
+      - uses: acme/loose@v1
+      - uses: docker://alpine@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      - uses: docker://alpine:3
+      - run: |
+          echo "this text mentions uses: nothing"
+  nested:
+    uses: ./.github/workflows/nested.yaml

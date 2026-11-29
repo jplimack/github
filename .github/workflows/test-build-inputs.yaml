@@ -1,0 +1,33 @@
+name: Test build-inputs
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-inputs:
+    name: build-inputs records a real workflow
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: inputs
+        uses: ./.github/actions/build-inputs
+        with:
+          root: .
+          repository: ${{ github.repository }}
+          sha: ${{ github.sha }}
+          entries: .github/workflows/lint.yaml
+          output: ${{ runner.temp }}/build-inputs.json
+      - name: Every reference is pinned and the known actions are recorded
+        env:
+          UNPINNED: ${{ steps.inputs.outputs.unpinned }}
+          FILE: ${{ steps.inputs.outputs.path }}
+        run: |
+          [[ "$UNPINNED" == 0 ]] || { echo "unpinned references: $UNPINNED" >&2; exit 1; }
+          jq -e 'tostring | test("actions/checkout")' "$FILE" > /dev/null
+          jq -e 'tostring | test("run-tool")' "$FILE" > /dev/null

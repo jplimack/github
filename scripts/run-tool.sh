@@ -22,6 +22,7 @@ usage: run-tool.sh --lock <file> --tool <name> [options] [-- tool args...]
   --annotate          turn file:line:col: findings in the output into error annotations
   --mount SPEC        extra docker volume host:container[:ro] (repeatable), for caches and output dirs
   --env NAME          pass environment variable NAME through (repeatable), for registry credentials
+  --args-file FILE    read more tool arguments from FILE, one per line, after the ones given after --
 EOF
 }
 
@@ -74,7 +75,7 @@ record_use() {
 }
 
 main() {
-  local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false annotate=false
+  local lock='' tool='' workspace=. write=false network=false entrypoint='' log='' summary=false annotate=false args_file=''
   local extra=()
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -89,13 +90,14 @@ main() {
       --annotate) annotate=true; shift ;;
       --mount) extra+=(--volume "${2:?--mount needs a value}"); shift 2 ;;
       --env) extra+=(--env "${2:?--env needs a value}"); shift 2 ;;
+      --args-file) args_file=${2:?--args-file needs a value}; shift 2 ;;
       --) shift; break ;;
       *) usage; return 2 ;;
     esac
   done
   [[ -n ${lock} && -n ${tool} ]] || { usage; return 2; }
 
-  local image digest verify ref mount net status=0
+  local image digest verify ref mount net line status=0
   image=$("${SCRIPT_DIR}/lock-lookup.sh" --field image "${lock}" "${tool}")
   digest=$("${SCRIPT_DIR}/lock-lookup.sh" --field digest "${lock}" "${tool}")
   verify=$("${SCRIPT_DIR}/lock-lookup.sh" --field verify "${lock}" "${tool}")
@@ -117,7 +119,13 @@ main() {
     --volume "${mount}" --workdir "${CONTAINER_WORKDIR}")
   args+=("${extra[@]+"${extra[@]}"}")
   [[ -z ${entrypoint} ]] || args+=(--entrypoint "${entrypoint}")
-  args+=("${ref}" "$@")
+  if [[ -n ${args_file} ]]; then
+    [[ -f ${args_file} ]] || die "args file ${args_file} not found"
+    while IFS= read -r line || [[ -n ${line} ]]; do
+      [[ -z ${line} ]] || extra+=("${line}")
+    done <"${args_file}"
+  fi
+  args+=("${ref}" "$@" "${extra[@]+"${extra[@]}"}")
 
   if [[ -z ${log} && (${summary} == true || ${annotate} == true) ]]; then
     TMP_LOG=$(mktemp)

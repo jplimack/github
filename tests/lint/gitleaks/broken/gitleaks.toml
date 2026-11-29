@@ -1,0 +1,6 @@
+title = "fixture rules"
+
+[[rules]]
+id = "fixture-secret"
+description = "A made-up token that only exists in the lint fixtures"
+regex = '''FIXTURE-SECRET-[0-9]{6}'''

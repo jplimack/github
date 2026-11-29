@@ -1,0 +1,189 @@
+name: lint
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      linters:
+        description: Comma-separated linters to run, from shellcheck, shfmt, yamllint, hadolint, markdownlint, gitleaks, editorconfig-checker.
+        type: string
+        default: shellcheck,shfmt,yamllint,hadolint,markdownlint,gitleaks,editorconfig-checker
+      working-directory:
+        description: Directory to lint, relative to the repository root. It is mounted read-only into the linter container.
+        type: string
+        default: .
+      changed-only:
+        description: On pull requests, lint only the files changed since the PR base (gitleaks scans only the new commits).
+        type: boolean
+        default: false
+      config-paths:
+        description: One linter=path pair per line, for example yamllint=.yamllint.yaml. A linter without a pair uses its own defaults.
+        type: string
+        default: ''
+      fail-on-findings:
+        description: Fail the workflow when any linter reports findings. false reports them through the has-findings output only.
+        type: boolean
+        default: true
+    outputs:
+      has-findings:
+        description: true when any linter reported findings.
+        value: ${{ jobs.verdict.outputs.has-findings }}
+      linters-with-findings:
+        description: Comma-separated linters that reported findings.
+        value: ${{ jobs.verdict.outputs.linters-with-findings }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: plan
+        env:
+          LINTERS: ${{ inputs.linters }}
+        run: echo "matrix=$(.jp/scripts/lint-tool.sh plan "$LINTERS")" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: ${{ matrix.linter }}
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        linter: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    outputs:
+      findings-${{ matrix.linter }}: ${{ steps.verdict.outputs.findings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: prepare
+        name: Select the tool, arguments and files
+        env:
+          LINTER: ${{ matrix.linter }}
+          WORKDIR: ${{ inputs.working-directory }}
+          CONFIGS: ${{ inputs.config-paths }}
+          CHANGED_ONLY: ${{ inputs.changed-only }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          while IFS='=' read -r name path; do
+            if [[ "$name" == "$LINTER" && -n "$path" ]]; then
+              export "LINT_CONFIG_$(tr 'a-z-' 'A-Z_' <<<"$LINTER")=$path"
+            fi
+          done <<<"$CONFIGS"
+          base=''
+          range=''
+          if [[ "$CHANGED_ONLY" == true && -n "$BASE" ]]; then
+            base=$BASE
+            range="${BASE}..${HEAD}"
+          fi
+          IFS=$'\t' read -r tool entrypoint takes_files findings_exit < <(.jp/scripts/lint-tool.sh meta "$LINTER")
+          args_file="$RUNNER_TEMP/lint-args.txt"
+          .jp/scripts/lint-tool.sh args "$LINTER" "$WORKDIR" "$range" > "$args_file"
+          skip=false
+          if [[ "$takes_files" == yes ]]; then
+            files=$(.jp/scripts/lint-files.sh "$LINTER" "$WORKDIR" "$base")
+            if [[ -z "$files" ]]; then
+              skip=true
+            else
+              printf '%s\n' "$files" >> "$args_file"
+            fi
+          fi
+          {
+            echo "tool=$tool"
+            echo "entrypoint=$entrypoint"
+            echo "findings-exit=$findings_exit"
+            echo "skip=$skip"
+            echo "args-file=$args_file"
+          } >> "$GITHUB_OUTPUT"
+      - id: run
+        if: steps.prepare.outputs.skip != 'true'
+        continue-on-error: true
+        uses: ./.jp/.github/actions/run-tool
+        with:
+          tool: ${{ steps.prepare.outputs.tool }}
+          entrypoint: ${{ steps.prepare.outputs.entrypoint }}
+          args-file: ${{ steps.prepare.outputs.args-file }}
+          workspace: ${{ inputs.working-directory }}
+          summary: 'true'
+          annotate: 'true'
+      - id: verdict
+        name: Tell findings from failures
+        env:
+          SKIPPED: ${{ steps.prepare.outputs.skip }}
+          OUTCOME: ${{ steps.run.outcome }}
+          EXIT_CODE: ${{ steps.run.outputs.exit-code }}
+          FINDINGS_EXIT: ${{ steps.prepare.outputs.findings-exit }}
+        run: |
+          findings=false
+          if [[ "$SKIPPED" != true && "$OUTCOME" == failure ]]; then
+            if [[ "$EXIT_CODE" == "$FINDINGS_EXIT" ]]; then
+              findings=true
+            else
+              echo "the linter did not run to completion (exit code '${EXIT_CODE}')" >&2
+              exit 1
+            fi
+          fi
+          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+
+  verdict:
+    name: Verdict
+    needs: [plan, lint]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      has-findings: ${{ steps.verdict.outputs.has-findings }}
+      linters-with-findings: ${{ steps.verdict.outputs.linters }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: verdict
+        env:
+          OUTPUTS: ${{ toJSON(needs.lint.outputs) }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          FAIL: ${{ inputs.fail-on-findings }}
+        run: |
+          if [[ "$LINT_RESULT" != success && "$LINT_RESULT" != skipped ]]; then
+            echo "a linter job did not complete: $LINT_RESULT" >&2
+            exit 1
+          fi
+          linters=$(.jp/scripts/lint-tool.sh findings <<<"$OUTPUTS")
+          has=false
+          if [[ -n "$linters" ]]; then has=true; fi
+          {
+            echo "has-findings=$has"
+            echo "linters=$linters"
+          } >> "$GITHUB_OUTPUT"
+          if [[ "$has" == true && "$FAIL" == true ]]; then
+            echo "findings from: $linters" >&2
+            exit 1
+          fi

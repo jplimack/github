@@ -22,6 +22,8 @@ jobs:
 | node-ci | Reusable workflow | [docs/node-ci.md](docs/node-ci.md) |
 | node-setup | Composite action | [docs/node-setup.md](docs/node-setup.md) |
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
+| lint | Reusable workflow | [docs/lint.md](docs/lint.md) |
+| build-inputs | Composite action | [docs/build-inputs.md](docs/build-inputs.md) |
 | pr-labeler | Reusable workflow | [docs/pr-labeler.md](docs/pr-labeler.md) |
 | run-tool | Composite action | [docs/run-tool.md](docs/run-tool.md) |
 | tool-cache | Composite action | [docs/tool-cache.md](docs/tool-cache.md) |

@@ -40,6 +40,10 @@ inputs:
     description: Lock file to read. Defaults to this repository's tools/images.lock.
     required: false
     default: ''
+  args-file:
+    description: File with more tool arguments, one per line, appended after args. For long lists such as every file to lint.
+    required: false
+    default: ''
 outputs:
   image:
     description: Image repository that was run.
@@ -67,6 +71,7 @@ runs:
         ANNOTATE: ${{ inputs.annotate }}
         LOG_FILE: ${{ inputs.log-file }}
         LOCK_FILE: ${{ inputs.lock-file }}
+        ARGS_FILE: ${{ inputs.args-file }}
       run: |
         root="${ACTION_PATH}/../../.."
         flags=(--lock "${LOCK_FILE:-${root}/tools/images.lock}" --tool "$TOOL" --workspace "$WORKSPACE")
@@ -76,6 +81,7 @@ runs:
         if [[ "$ANNOTATE" == true ]]; then flags+=(--annotate); fi
         if [[ -n "$ENTRYPOINT" ]]; then flags+=(--entrypoint "$ENTRYPOINT"); fi
         if [[ -n "$LOG_FILE" ]]; then flags+=(--log "$LOG_FILE"); fi
+        if [[ -n "$ARGS_FILE" ]]; then flags+=(--args-file "$ARGS_FILE"); fi
         tool_args=()
         while IFS= read -r line; do
           if [[ -n "$line" ]]; then tool_args+=("$line"); fi

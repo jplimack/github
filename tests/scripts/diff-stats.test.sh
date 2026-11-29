@@ -76,7 +76,7 @@ assert_eq "an empty diff lists no files" "" "$("${STATS}" "${BASE}" "${BASE}")"
 
 assert_status "missing arguments are a usage error" 1 "${STATS}" "${BASE}"
 assert_status "unknown flag is a usage error" 1 "${STATS}" --bogus "${BASE}" "${HEAD_SHA}"
-assert_status "an unknown revision fails" 1"${STATS}" --summary nope "${HEAD_SHA}"
+assert_status "an unknown revision fails" 1 "${STATS}" --summary nope "${HEAD_SHA}"
 
 # fetch-pr.sh against a local "remote" that mimics GitHub's refs/pull/<n>/head.
 REMOTE="${TMP}/remote.git"

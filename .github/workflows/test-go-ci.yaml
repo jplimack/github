@@ -1,0 +1,19 @@
+name: Test go-ci
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  go-ci:
+    name: go-ci on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubicloud-standard-2]
+    uses: ./.github/workflows/go-ci.yaml
+    with:
+      runs-on: ${{ matrix.runner }}
+      working-directory: tests/go-ci/fixture

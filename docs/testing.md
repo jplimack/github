@@ -3,14 +3,14 @@
 Nothing merges untested. Every reusable workflow and composite action needs:
 
 1. A directory `tests/<name>/` where `<name>` is the workflow file name without `.yaml`, or the action directory name.
-2. A job in [`ci.yaml`](../.github/workflows/ci.yaml) that runs it: `uses: ./.github/workflows/<name>.yaml` or `uses: ./.github/actions/<name>`.
-3. That job listed in the `needs:` of `ci-gate`.
+2. An internal `.github/workflows/test-<name>.yaml` (`workflow_call`) that exercises it, called from a job in [`ci.yaml`](../.github/workflows/ci.yaml).
+3. That job listed in the `needs:` of `ci-gate`, and an area in `ci/areas.tsv` so it only runs when its files change (see [repo CI](repo-ci.md)).
 
-`make check-tests` enforces the first two.
+`make check-tests` enforces the first two and the area outputs.
 
 ## Adding a test for a workflow
 
-Put a fixture in `tests/<name>/`, add a job to `ci.yaml` that calls the workflow against it, and add the job to `ci-gate`. [`tests/go-ci/fixture`](../tests/go-ci/fixture) is the example. Run it on more than one `runs-on` label when the runner matters.
+Put a fixture in `tests/<name>/`, write `test-<name>.yaml` that calls the workflow against it, call that from `ci.yaml` behind its area, and add the job to `ci-gate`. [`tests/go-ci/fixture`](../tests/go-ci/fixture) is the example. Run it on more than one `runs-on` label when the runner matters.
 
 ## Adding a test for an action
 

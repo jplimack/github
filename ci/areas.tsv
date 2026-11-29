@@ -1,0 +1,15 @@
+go-ci	.github/workflows/go-ci.yaml
+go-ci	.github/workflows/test-go-ci.yaml
+go-ci	tests/go-ci/*
+pr-comment	.github/actions/pr-comment/*
+pr-comment	.github/workflows/test-pr-comment.yaml
+pr-comment	tests/pr-comment/*
+renovate	renovate.json
+shared	Makefile
+shared	.shellcheckrc
+shared	.github/actionlint.yaml
+shared	.github/workflows/ci.yaml
+shared	ci/areas.tsv
+shared	scripts/*
+shared	tests/lib.sh
+shared	tests/scripts/*

@@ -52,7 +52,7 @@ No build caches are used: a restored cache could weaken the build's integrity.
 | `files`, `oci-artifact-type` | empty, `application/vnd.unknown.artifact.v1` | oras pushes. |
 | `fail-on-severity` | `CRITICAL` | Scan gate; `none` disables it. |
 | `backends`, `attest-mode` | `github,cosign`, `production` | See [attest](attest.md). |
-| `registry` | `ghcr.io` | Login host. Secrets `registry-username` / `registry-password` default to the actor and `GITHUB_TOKEN`. |
+| `registry` | `ghcr.io` | Login host. Secrets `registry-username` / `registry-password` default to the actor and `GITHUB_TOKEN`; the vulnerability scan pulls with the same login, so private images work. |
 
 Outputs: `digest`, `reference` (`repository@digest`), `tags`. Verify what it published with [verifying](verifying.md): pin the signer to `jplimack/github/.github/workflows/oci-publish.yaml`.
 

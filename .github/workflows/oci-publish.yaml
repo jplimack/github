@@ -204,6 +204,9 @@ jobs:
       - id: scan
         name: Scan by digest; a finding at the severity stops here
         uses: ./.jp/.github/actions/vuln-scan
+        env:
+          TRIVY_USERNAME: ${{ secrets.registry-username || github.actor }} # a private image needs the same login as the push
+          TRIVY_PASSWORD: ${{ secrets.registry-password || github.token }}
         with:
           kind: ${{ inputs.artifact-type == 'image' && 'image' || 'fs' }}
           target: ${{ inputs.artifact-type == 'image' && steps.pushed.outputs.reference || (inputs.artifact-type == 'helm' && inputs.chart-path || '.') }}
@@ -221,6 +224,10 @@ jobs:
           done
       - id: sbom
         uses: ./.jp/.github/actions/sbom
+        env:
+          SYFT_REGISTRY_AUTH_AUTHORITY: ${{ inputs.registry }}
+          SYFT_REGISTRY_AUTH_USERNAME: ${{ secrets.registry-username || github.actor }}
+          SYFT_REGISTRY_AUTH_PASSWORD: ${{ secrets.registry-password || github.token }}
         with:
           target: ${{ inputs.artifact-type == 'image' && steps.pushed.outputs.reference || (inputs.artifact-type == 'helm' && inputs.chart-path || '.') }}
           output: ${{ runner.temp }}/sbom.spdx.json

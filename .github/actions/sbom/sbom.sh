@@ -43,7 +43,9 @@ main() {
 
   local source mode flags=()
   read -r source mode < <(source_args "${target}")
-  [[ ${mode} == network ]] && flags+=(--network)
+  # Registry credentials, when the step sets them, reach syft by name for private images.
+  [[ ${mode} == network ]] && flags+=(--network --env SYFT_REGISTRY_AUTH_AUTHORITY
+    --env SYFT_REGISTRY_AUTH_USERNAME --env SYFT_REGISTRY_AUTH_PASSWORD)
   "${RUN_TOOL}" --lock "${LOCK}" --tool syft --workspace . "${flags[@]+"${flags[@]}"}" -- \
     scan "${source}" --quiet -o "${format}" >"${out}"
   echo "sbom: ${out} ($(wc -c <"${out}" | tr -d ' ') bytes) from ${target}" >&2

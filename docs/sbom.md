@@ -33,7 +33,7 @@ Filesystem targets run with `--network none`; image targets use the network and 
 
 ## Permissions
 
-None beyond `contents: read`. The container sees no registry credentials, so image targets must be public (private images: scan the filesystem that built them, or extend with `--env` pass-through).
+None beyond `contents: read`. For a private image, set `SYFT_REGISTRY_AUTH_AUTHORITY`, `SYFT_REGISTRY_AUTH_USERNAME` and `SYFT_REGISTRY_AUTH_PASSWORD` in the step environment; the script passes them to the container by name (oci-publish does).
 
 ## How it is tested
 

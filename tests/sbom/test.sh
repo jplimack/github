@@ -28,4 +28,5 @@ assert_contains "no network for a directory" "${OUT}" "--network none"
 assert_status "a digest target runs with network" 0 "${SBOM}" ghcr.io/x/y@sha256:abc spdx-json /dev/null
 assert_contains "registry source" "${OUT}" "scan registry:ghcr.io/x/y@sha256:abc"
 assert_contains "network is on for registry sources" "${OUT}" "--network bridge"
+assert_contains "registry credentials are passed through by name" "${OUT}" "--env SYFT_REGISTRY_AUTH_PASSWORD"
 finish

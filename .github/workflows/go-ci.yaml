@@ -254,6 +254,16 @@ jobs:
           GO_CI_FUZZ_PACKAGES: ${{ inputs.fuzz-packages }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" fuzz
+      # A failing input is written under testdata/fuzz. Commit it and it runs as a
+      # regression case in every ordinary go test.
+      - name: Upload the failing fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-failures
+          path: ${{ inputs.working-directory }}/**/testdata/fuzz/**
+          if-no-files-found: ignore
+          retention-days: 14
 
   integration:
     name: Integration

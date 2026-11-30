@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.1](https://github.com/jplimack/github/compare/v2.4.0...v2.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* grant contents write to the callers of release-please ([ed222ab](https://github.com/jplimack/github/commit/ed222abfd266418f98ebcd9d2535516b8730d020))
+* let release-please open release PRs with the workflow's own token ([3d3155f](https://github.com/jplimack/github/commit/3d3155ff3dbf94928013704556774d690fadb97f))
+
 ## [2.4.0](https://github.com/jplimack/github/compare/v2.3.0...v2.4.0) (2026-11-30)
 
 

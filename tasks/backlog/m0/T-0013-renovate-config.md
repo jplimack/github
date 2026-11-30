@@ -2,7 +2,7 @@
 id: T-0013
 title: Add renovate.json with SHA pinning and validate it in CI
 kind: chore
-state: draft
+state: done
 size: XS
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ renovate-config-validator passes in CI and github-actions updates are pinned by 
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+renovate.json validated in CI; Renovate runs for all repos.

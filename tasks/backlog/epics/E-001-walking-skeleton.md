@@ -1,7 +1,7 @@
 ---
 id: E-001
 title: Walking skeleton: one workflow and one action through the whole pipeline
-state: active
+state: done
 project: github
 implements: []
 ---

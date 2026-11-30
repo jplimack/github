@@ -1,7 +1,7 @@
 ---
 id: E-005
 title: Documentation: one page per workflow and action, indexed in the README
-state: proposed
+state: done
 project: github
 implements: []
 ---

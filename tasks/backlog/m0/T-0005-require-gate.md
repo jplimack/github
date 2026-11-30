@@ -2,7 +2,7 @@
 id: T-0005
 title: Run check-tests in ci-gate and document the main ruleset
 kind: chore
-state: draft
+state: done
 size: XS
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A PR without tests for a new workflow cannot merge.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+check-tests runs in the repo checks job, and the main ruleset (id 28350784) requires only ci-gate.

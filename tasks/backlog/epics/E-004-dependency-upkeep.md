@@ -1,7 +1,7 @@
 ---
 id: E-004
 title: Dependency upkeep: Renovate keeps SHA pins current
-state: proposed
+state: done
 project: github
 implements: []
 ---

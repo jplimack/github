@@ -2,7 +2,7 @@
 id: T-0012
 title: Test the composite action with bats against fixture go.mod files
 kind: feature
-state: draft
+state: cancelled
 size: XS
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ The action's test passes for go and toolchain lines and fails clearly when go.mo
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+Cancelled: actions/setup-go with go-version-file does the same; the action was removed in #7.

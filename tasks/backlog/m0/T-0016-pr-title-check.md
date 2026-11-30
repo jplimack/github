@@ -2,7 +2,7 @@
 id: T-0016
 title: Check that PR titles are conventional commits
 kind: chore
-state: draft
+state: done
 size: XS
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A PR titled without a conventional prefix fails the check.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+Superseded by the conventional-commits workflow (#13), which checks every commit and the title.

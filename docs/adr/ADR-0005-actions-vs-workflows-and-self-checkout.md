@@ -1,9 +1,9 @@
 ---
 id: ADR-0005
 title: Pipelines are reusable workflows; shared steps are composite actions reached by checking out this repo at job.workflow_sha
-status: proposed
+status: accepted
 date: 2026-11-29
-deciders: []
+deciders: [jplimack]
 project: github
 repos: [github]
 governs: [.github/workflows, .github/actions]

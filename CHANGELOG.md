@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.5.0](https://github.com/tx0tx/github/compare/v2.4.2...v2.5.0) (2026-11-30)
+
+
+### Features
+
+* move references to tx0tx/github and add a shared renovate preset ([#43](https://github.com/tx0tx/github/issues/43)) ([13868e8](https://github.com/tx0tx/github/commit/13868e8b5cd062db5efc65eb52a63c439eca2e24))
+
+
+### Bug Fixes
+
+* let oci-publish scan and sbom private images with the registry login ([#44](https://github.com/tx0tx/github/issues/44)) ([a007f75](https://github.com/tx0tx/github/commit/a007f759d623c0011a3d9f6eb359c8172f666358))
+
 ## [2.4.2](https://github.com/jplimack/github/compare/v2.4.1...v2.4.2) (2026-11-30)
 
 

@@ -173,7 +173,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.release-please == 'true'
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
     uses: ./.github/workflows/test-release-please.yaml
 

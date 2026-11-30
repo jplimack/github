@@ -63,7 +63,7 @@ The summary and annotations come from [`scripts/go-test-summary.sh`](../scripts/
 
 ## Fuzz failures
 
-When the fuzz stage fails, any inputs Go wrote under `testdata/fuzz` are uploaded as the artifact `fuzz-failures` (14 days). Download them and commit them: they then run as regression cases in every ordinary `go test`.
+When the fuzz stage fails, any inputs Go wrote under `testdata/fuzz` are uploaded as the artifact `fuzz-failures` (14 days). The fuzz job allows 120 minutes, since fuzzing time scales with the number of targets. Download them and commit them: they then run as regression cases in every ordinary `go test`.
 
 ## Stages
 

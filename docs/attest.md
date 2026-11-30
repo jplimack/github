@@ -45,6 +45,8 @@ File: [`.github/actions/attest`](../.github/actions/attest/action.yml)
 | `provenance` | `true` | SLSA v1 build provenance. |
 | `sbom-path`, `vuln-path`, `review-path`, `test-path`, `inputs-path` | empty | Predicate files; an empty one is skipped. Each has a `*-type` input with a default URI. |
 
+Outputs: `provenance-bundle-path` (the Sigstore bundle, for attaching to a release) and `provenance-url`.
+
 SLSA provenance is signed by GitHub; for public repositories that goes through the public Sigstore instance. Rekor entries are public: they disclose the workflow identity, repository, ref and commit.
 
 ## How it is tested

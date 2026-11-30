@@ -36,4 +36,4 @@ A failed release creation can burn a tag name. Release assets must be attached b
 - P1. Release-please publishes with no assets today — evidence: release.yaml.
 
 ## Constraints
-- C1. `vX.Y.Z` never moves — enforced by: GitHub immutable releases once the setting is on (owner action).
+- C1. `vX.Y.Z` never moves — enforced by: GitHub immutable releases, turned on for this repository on 2026-11-29; v2.1.0 was the first immutable release.

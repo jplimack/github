@@ -1,0 +1,38 @@
+name: Test go-module-provenance
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    name: attests a real public module zip, without touching its release
+    uses: ./.github/workflows/go-module-provenance.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      repository: jplimack/retry
+      tag: v0.2.1
+      upload: false
+      attest-mode: test
+
+  results:
+    name: the zip was named and hashed
+    needs: module
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - env:
+          NAME: ${{ needs.module.outputs.name }}
+          SUM: ${{ needs.module.outputs.sum }}
+        run: |
+          [[ "$NAME" == retry-v0.2.1.zip ]] || { echo "unexpected name '$NAME'" >&2; exit 1; }
+          [[ "$SUM" == h1:* ]] || { echo "unexpected sum '$SUM'" >&2; exit 1; }

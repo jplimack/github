@@ -1,0 +1,132 @@
+name: Go module provenance
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      tag:
+        description: Release tag of the module, such as v0.1.0 or pkg/sub/v0.1.0 for a module in a subdirectory.
+        type: string
+        required: true
+      repository:
+        description: owner/name of the repository that holds the module. Defaults to the calling repository.
+        type: string
+        default: ''
+      upload:
+        description: Attach the zip and its signature bundles to the GitHub release for the tag. Needs contents write on the calling job.
+        type: boolean
+        default: true
+      backends:
+        description: Signing backends, github and/or cosign.
+        type: string
+        default: github,cosign
+      attest-mode:
+        description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
+        type: string
+        default: production
+    outputs:
+      name:
+        description: File name of the module zip that was signed.
+        value: ${{ jobs.attest.outputs.name }}
+      sum:
+        description: The go.sum hash of the module zip.
+        value: ${{ jobs.attest.outputs.sum }}
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    name: Attest ${{ inputs.tag }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    permissions:
+      contents: write # attach release assets
+      id-token: write # sign with Sigstore
+      attestations: write # store the attestation
+      pull-requests: read # review evidence: who approved the change
+      checks: read
+      statuses: read
+    outputs:
+      name: ${{ steps.zip.outputs.name }}
+      sum: ${{ steps.zip.outputs.sum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # The artifact Go users get is the module zip served by the Go module proxy and checked against
+      # sum.golang.org, so that zip is the subject: anyone can verify the one they downloaded.
+      - id: zip
+        env:
+          REPO: ${{ inputs.repository || github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: .jp/scripts/go-module-zip.sh "github.com/$REPO" "$TAG" "$RUNNER_TEMP/module" >> "$GITHUB_OUTPUT"
+      - id: evidence
+        uses: ./.jp/.github/actions/evidence
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          sha: ${{ steps.commit.outputs.sha }}
+          stages: |
+            release=success
+      - id: attest
+        uses: ./.jp/.github/actions/attest
+        with:
+          mode: ${{ inputs.attest-mode }}
+          backends: ${{ inputs.backends }}
+          subject-path: ${{ steps.zip.outputs.path }}
+          review-path: ${{ steps.evidence.outputs.review-path }}
+          test-path: ${{ steps.evidence.outputs.test-path }}
+      - name: Attach the zip and its signatures to the release
+        if: inputs.upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repository || github.repository }}
+          TAG: ${{ inputs.tag }}
+          ZIP: ${{ steps.zip.outputs.path }}
+          NAME: ${{ steps.zip.outputs.name }}
+          BUNDLE: ${{ steps.attest.outputs.provenance-bundle-path }}
+        run: |
+          cp "$BUNDLE" "$RUNNER_TEMP/$NAME.sigstore.json"
+          # cosign bundles for the evidence sit next to the zip.
+          gh release upload "$TAG" "$ZIP" "$RUNNER_TEMP/$NAME.sigstore.json" "$ZIP".*.sigstore.json --clobber --repo "$REPO"
+      - name: Summary
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
+          SUM: ${{ steps.zip.outputs.sum }}
+        run: |
+          {
+            echo "### $NAME"
+            echo
+            echo "go.sum hash: \`$SUM\`"
+            echo
+            echo "Verify: \`gh attestation verify $NAME --repo $GITHUB_REPOSITORY\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify what was just signed, pinned to this workflow and commit
+        uses: ./.jp/.github/actions/verify-attestation
+        with:
+          subject: ${{ steps.zip.outputs.path }}
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
+          signer-digest: ${{ job.workflow_sha }}
+          predicate-types: |
+            https://slsa.dev/provenance/v1
+            https://jplimack.github.io/github/predicates/review-evidence/v1
+            https://jplimack.github.io/github/predicates/test-evidence/v1
+          retries: '6'

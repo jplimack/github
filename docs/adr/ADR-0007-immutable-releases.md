@@ -1,9 +1,9 @@
 ---
 id: ADR-0007
 title: Enable GitHub immutable releases so vX.Y.Z tags cannot move
-status: proposed
+status: accepted
 date: 2026-11-29
-deciders: []
+deciders: [jplimack]
 project: github
 repos: [github]
 governs: [release-please-config.json, .github/workflows/release.yaml]

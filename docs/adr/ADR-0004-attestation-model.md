@@ -1,9 +1,9 @@
 ---
 id: ADR-0004
 title: Attest every artifact publicly from a reusable workflow, with build inputs in the signature
-status: proposed
+status: accepted
 date: 2026-11-29
-deciders: []
+deciders: [jplimack]
 project: github
 repos: [github]
 governs: [.github/workflows, .github/actions/attest]

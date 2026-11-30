@@ -2,7 +2,7 @@
 id: T-0014
 title: Add docs/ pages for each workflow and action and the README index with a check
 kind: chore
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ make check-docs fails when a workflow or action lacks docs/<name>.md or a README
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+docs/ for every workflow and action plus the README index, enforced by make check-docs.

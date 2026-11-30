@@ -2,7 +2,7 @@
 id: T-0001
 title: Scaffold the repo with a license and a Makefile help target
 kind: chore
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ The repo has a license and a Makefile whose help lists every target.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+Makefile with help and the repo scaffold: merged in #1.

@@ -2,7 +2,7 @@
 id: T-0008
 title: Test that the three tags resolve to one commit and a caller resolves @vX
 kind: feature
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A scheduled and post-release check fails if vX, vX.Y and vX.Y.Z differ.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+scripts/verify-tags.sh runs after every release; v2, v2.1 and v2.1.0 resolve to one commit.

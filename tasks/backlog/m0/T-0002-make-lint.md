@@ -2,7 +2,7 @@
 id: T-0002
 title: Add make lint running actionlint and shellcheck at pinned versions
 kind: chore
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ make lint fails on a malformed workflow and passes on a valid one.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+make lint runs actionlint and shellcheck; the lint job is green on every PR (#1).

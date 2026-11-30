@@ -1,7 +1,7 @@
 ---
 id: E-003
 title: Test gate: no workflow or action merges untested
-state: proposed
+state: done
 project: github
 implements: []
 ---

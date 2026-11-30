@@ -2,7 +2,7 @@
 id: T-0009
 title: Add the reusable go-ci workflow with a runs-on input
 kind: feature
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A caller runs go-ci on the runner of its choice, defaulting to ubuntu-latest.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+go-ci reusable workflow with a runs-on input (#1), extended in #11.

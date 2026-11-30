@@ -1,9 +1,9 @@
 ---
 id: ADR-0006
 title: Go, Node and Rust pipelines share one contract of stage names and input names
-status: proposed
+status: accepted
 date: 2026-11-29
-deciders: []
+deciders: [jplimack]
 project: github
 repos: [github]
 governs: [.github/workflows/go-ci.yaml, node-ci.yaml, rust-ci.yaml]

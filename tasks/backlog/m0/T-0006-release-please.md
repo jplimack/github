@@ -2,7 +2,7 @@
 id: T-0006
 title: Configure release-please and its release workflow with the App token
 kind: feature
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ Merging a feat or fix PR opens a release PR that runs the gate, and merging it c
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+release-please with the GitHub App token cut v1.0.0, v2.0.0 and v2.1.0 (#1, #20).

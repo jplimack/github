@@ -2,7 +2,7 @@
 id: T-0010
 title: Test go-ci with a fixture Go module on two runner labels
 kind: feature
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ The go-ci test caller passes on ubuntu-latest and ubicloud-standard-2 and fails 
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+test-go-ci runs go-ci on ubuntu-latest and ubicloud-standard-2.

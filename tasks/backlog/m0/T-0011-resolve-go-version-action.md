@@ -2,7 +2,7 @@
 id: T-0011
 title: Add a composite action that resolves the Go version from go.mod
 kind: library
-state: draft
+state: cancelled
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A step reads the Go version from go.mod and exposes it as an output.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+Cancelled: actions/setup-go with go-version-file does the same; the action was removed in #7.

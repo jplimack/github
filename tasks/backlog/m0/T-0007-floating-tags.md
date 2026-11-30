@@ -2,7 +2,7 @@
 id: T-0007
 title: Move vX and vX.Y tags after each release
 kind: feature
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ After a release, vX and vX.Y point at the new vX.Y.Z commit.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+scripts/floating-tags.sh moved v1, v2 and v2.1 on each release.

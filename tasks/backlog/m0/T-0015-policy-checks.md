@@ -2,7 +2,7 @@
 id: T-0015
 title: Add checks for SHA pins, runs-on inputs and top-level permissions
 kind: library
-state: draft
+state: done
 size: S
 project: github
 repos: [github]
@@ -28,3 +28,6 @@ A seeded violation of each invariant fails make check-policy.
 
 ## Readiness
 Draft: outlined at setup, not groomed.
+
+## Evidence
+scripts/check-policy.sh enforces SHA pins, permissions and runner inputs, with seeded tests.

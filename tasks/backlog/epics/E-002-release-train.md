@@ -1,7 +1,7 @@
 ---
 id: E-002
 title: Release train: vX, vX.Y and vX.Y.Z on every release
-state: proposed
+state: done
 project: github
 implements: []
 ---

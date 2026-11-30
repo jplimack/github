@@ -61,6 +61,10 @@ The JSON event stream and JUnit XML are written to `.go-ci-reports/` and uploade
 
 The summary and annotations come from [`scripts/go-test-summary.sh`](../scripts/go-test-summary.sh), which turns `go test -json` into markdown and `::error` commands and can be run on any recorded run.
 
+## Fuzz failures
+
+When the fuzz stage fails, any inputs Go wrote under `testdata/fuzz` are uploaded as the artifact `fuzz-failures` (14 days). Download them and commit them: they then run as regression cases in every ordinary `go test`.
+
 ## Stages
 
 - **Lint**: `golangci-lint` using your `.golangci.yml` if present.

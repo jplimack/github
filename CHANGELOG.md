@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.0](https://github.com/jplimack/github/compare/v2.2.0...v2.3.0) (2026-11-30)
+
+
+### Features
+
+* let go-ci fuzz for up to two hours and expose the provenance bundle from attest ([cd3d129](https://github.com/jplimack/github/commit/cd3d129d423770411b6f1aff39c3527e975aa998))
+* upload failing fuzz inputs from go-ci ([62cfc8f](https://github.com/jplimack/github/commit/62cfc8f96a33746121d3d9f22dd1b07477aaae39))
+
 ## [2.2.0](https://github.com/jplimack/github/compare/v2.1.1...v2.2.0) (2026-11-30)
 
 

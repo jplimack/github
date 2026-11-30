@@ -20,8 +20,8 @@ concurrency:
 jobs:
   release:
     permissions:
-      contents: read
-      pull-requests: write # the commit check comments on PRs; a caller must grant what a called job asks for
+      contents: write # release-please pushes the release branch and tag; a caller must grant what a called job asks for
+      pull-requests: write # the release PR, and the commit check's comment on PRs
     uses: jplimack/github/.github/workflows/release-please.yaml@v1
     with:
       preset: go

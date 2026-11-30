@@ -18,7 +18,7 @@ jobs:
       matrix:
         runner: [ubuntu-latest, ubicloud-standard-2]
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
     uses: ./.github/workflows/release-please.yaml
     with:
@@ -30,7 +30,7 @@ jobs:
     name: nested conventional-commits call
     if: github.event_name == 'pull_request'
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
     uses: ./.github/workflows/release-please.yaml
     with:

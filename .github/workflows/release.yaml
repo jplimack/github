@@ -15,8 +15,8 @@ jobs:
   release:
     name: Release
     permissions:
-      contents: read
-      pull-requests: write # only used by the pull-request commit check, which never runs on a push
+      contents: write
+      pull-requests: write # the release PR and the commit check
     uses: ./.github/workflows/release-please.yaml
     with:
       runs-on: ubicloud-standard-2

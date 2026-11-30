@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/jplimack/github/compare/v2.4.1...v2.4.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* fall back to the workflow token when the GitHub App key is missing ([9f7cf20](https://github.com/jplimack/github/commit/9f7cf2004536e9ed134154ee3089f88d542a4a90))
+
 ## [2.4.1](https://github.com/jplimack/github/compare/v2.4.0...v2.4.1) (2026-11-30)
 
 

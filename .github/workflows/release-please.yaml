@@ -117,12 +117,17 @@ jobs:
     permissions:
       contents: write # the release, its tag, and the release branch
       pull-requests: write # the release PR
+    env:
+      HAS_APP_KEY: ${{ secrets.app-private-key != '' }}
     outputs:
       release-created: ${{ steps.release.outputs.release_created }}
       tag-name: ${{ steps.release.outputs.tag_name }}
     steps:
+      - name: Warn when the App is only half configured
+        if: inputs.app-client-id != '' && env.HAS_APP_KEY != 'true'
+        run: echo "::warning::app-client-id is set but the app-private-key secret is empty, so this run uses the workflow's own token and the release PR will get no CI"
       - id: app-token
-        if: inputs.app-client-id != ''
+        if: inputs.app-client-id != '' && env.HAS_APP_KEY == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ inputs.app-client-id }}

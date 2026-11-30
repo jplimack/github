@@ -79,7 +79,7 @@ git clone --depth 1 --branch v1 https://github.com/jplimack/github /tmp/jp
 
 ## Tokens
 
-Events created by the default `GITHUB_TOKEN` do not start other workflow runs, so a release PR opened with it would never get its required checks and could not be merged. Use a GitHub App: install it with `Contents` and `Pull requests` write access, store its client id as a variable and its key as a secret, and pass both. Without an App, pass a personal access token as the `github-token` secret. With neither, the workflow uses its own `GITHUB_TOKEN`: releases and release PRs work, but the release PR gets no CI. Let the App (or token owner) bypass tag protection so it can move `vX` and `vX.Y`.
+Events created by the default `GITHUB_TOKEN` do not start other workflow runs, so a release PR opened with it would never get its required checks and could not be merged. Use a GitHub App: install it with `Contents` and `Pull requests` write access, store its client id as a variable and its key as a secret, and pass both. Without an App, pass a personal access token as the `github-token` secret. If `app-client-id` is set but the private key secret is empty, the run warns and falls back too. With neither, the workflow uses its own `GITHUB_TOKEN`: releases and release PRs work, but the release PR gets no CI. Let the App (or token owner) bypass tag protection so it can move `vX` and `vX.Y`.
 
 ## How a release happens
 

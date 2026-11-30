@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/jplimack/github/compare/v2.3.0...v2.4.0) (2026-11-30)
+
+
+### Features
+
+* add the go-module-provenance workflow ([acc5e90](https://github.com/jplimack/github/commit/acc5e90e839093ec99097f8735bba0f5aaa16e33))
+
 ## [2.3.0](https://github.com/jplimack/github/compare/v2.2.0...v2.3.0) (2026-11-30)
 
 

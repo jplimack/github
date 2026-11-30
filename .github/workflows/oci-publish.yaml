@@ -224,6 +224,10 @@ jobs:
           done
       - id: sbom
         uses: ./.jp/.github/actions/sbom
+        env:
+          SYFT_REGISTRY_AUTH_AUTHORITY: ${{ inputs.registry }}
+          SYFT_REGISTRY_AUTH_USERNAME: ${{ secrets.registry-username || github.actor }}
+          SYFT_REGISTRY_AUTH_PASSWORD: ${{ secrets.registry-password || github.token }}
         with:
           target: ${{ inputs.artifact-type == 'image' && steps.pushed.outputs.reference || (inputs.artifact-type == 'helm' && inputs.chart-path || '.') }}
           output: ${{ runner.temp }}/sbom.spdx.json

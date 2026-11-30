@@ -41,8 +41,25 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `integration-tags` | empty | With `integration` empty, runs `go test -tags <tags>`. |
 | `integration-packages` | `./...` | Package patterns for the tagged run. |
 | `integration-compose-file` | empty | Docker compose file brought up (`--wait`) before and torn down after the integration stage. |
+| `test-format` | `github-actions` | How test output is printed; see [Pretty test output](#pretty-test-output). `plain` keeps raw `go test` output. |
+| `test-summary` | `true` | Write a job summary of the run. |
+| `test-annotations` | `true` | Annotate failing test lines in the PR diff. |
+| `test-reports` | `true` | Upload the JSON and JUnit XML reports as the artifact `go-test-reports-<go version>`. |
+| `gotestsum-version` | pinned | [gotestsum](https://github.com/gotestyourself/gotestsum) version. Renovate keeps the default current. |
 
 No secrets.
+
+## Pretty test output
+
+The test stage runs through [gotestsum](https://github.com/gotestyourself/gotestsum) instead of raw `go test`, so output is readable and the run leaves machine-readable reports. Three layers:
+
+1. **The log.** `test-format: github-actions` (the default) groups each failing test into a collapsible block in the Actions log and prints a one-line result per package with its coverage. Other formats: `testname`, `pkgname`, `pkgname-and-test-fails`, `testdox` (readable sentences, nicest for local runs), `standard-verbose`, `standard-quiet`, `dots` and `dots-v2`. `plain` skips gotestsum entirely.
+2. **The job summary.** A markdown report on the run page: totals, a per-package table with result, time and coverage, every failing test's output in a collapsible block (a failing subtest replaces its parent), packages that failed to build or run, and the slowest tests.
+3. **Annotations.** Each `file.go:12:` line a failing test prints becomes an inline error on that line of the pull request diff, with the test name as the title. Paths are made repository-relative from `working-directory`.
+
+The JSON event stream and JUnit XML are written to `.go-ci-reports/` and uploaded as an artifact, so other tools (test dashboards, flaky-test trackers) can read them. All of this is on by default and each part has an input to turn it off. A failing test still fails the job.
+
+The summary and annotations come from [`scripts/go-test-summary.sh`](../scripts/go-test-summary.sh), which turns `go test -json` into markdown and `::error` commands and can be run on any recorded run.
 
 ## Stages
 
@@ -59,5 +76,6 @@ The Go version comes from `go.mod` (the `toolchain` line, else the `go` line). C
 ## How it is tested
 
 - `tests/go-ci/fixture/` is a passing module with a unit test, a fuzz target, a build-tagged integration test and an `e2e.sh`. `test-go-ci.yaml` runs go-ci on it with defaults on two runners and with every stage on, then checks every `*-result` output is `success`.
-- `tests/go-ci/fixture-failing/` fails every stage. `tests/go-ci/stage.test.sh` (part of `make test`) and the `failing-stages` jobs prove each stage exits non-zero on it, and cover `coverage-min`, flags, env and compose-less integration.
+- `tests/go-ci/fixture-failing/` fails every stage. `tests/go-ci/stage.test.sh` (including the pretty-output behavior) (part of `make test`) and the `failing-stages` jobs prove each stage exits non-zero on it, and cover `coverage-min`, flags, env and compose-less integration.
+- `tests/go-ci/summary.test.sh` (35 assertions) tests the summary and annotation script against recorded `go test -json` output from both fixtures plus synthetic edge cases: build failures, skips, slow tests, subdirectory modules, noise lines and message escaping.
 - Lint and vuln failure paths are not seeded; they rely on the upstream tools' exit codes.

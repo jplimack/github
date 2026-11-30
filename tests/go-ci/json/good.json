@@ -1,0 +1,21 @@
+{"Time":"2026-11-29T17:32:33.908197-07:00","Action":"start","Package":"example.com/fixture"}
+{"Time":"2026-11-29T17:32:34.104477-07:00","Action":"run","Package":"example.com/fixture","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.104614-07:00","Action":"output","Package":"example.com/fixture","Test":"TestAdd","Output":"=== RUN   TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104698-07:00","Action":"output","Package":"example.com/fixture","Test":"TestAdd","Output":"=== PAUSE TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104719-07:00","Action":"pause","Package":"example.com/fixture","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.104732-07:00","Action":"cont","Package":"example.com/fixture","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.104741-07:00","Action":"output","Package":"example.com/fixture","Test":"TestAdd","Output":"=== CONT  TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104752-07:00","Action":"output","Package":"example.com/fixture","Test":"TestAdd","Output":"--- PASS: TestAdd (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104765-07:00","Action":"pass","Package":"example.com/fixture","Test":"TestAdd","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.104776-07:00","Action":"run","Package":"example.com/fixture","Test":"FuzzAdd"}
+{"Time":"2026-11-29T17:32:34.104793-07:00","Action":"output","Package":"example.com/fixture","Test":"FuzzAdd","Output":"=== RUN   FuzzAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104804-07:00","Action":"run","Package":"example.com/fixture","Test":"FuzzAdd/seed#0"}
+{"Time":"2026-11-29T17:32:34.104812-07:00","Action":"output","Package":"example.com/fixture","Test":"FuzzAdd/seed#0","Output":"=== RUN   FuzzAdd/seed#0\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104886-07:00","Action":"output","Package":"example.com/fixture","Test":"FuzzAdd/seed#0","Output":"--- PASS: FuzzAdd/seed#0 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104901-07:00","Action":"pass","Package":"example.com/fixture","Test":"FuzzAdd/seed#0","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.104943-07:00","Action":"output","Package":"example.com/fixture","Test":"FuzzAdd","Output":"--- PASS: FuzzAdd (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.104961-07:00","Action":"pass","Package":"example.com/fixture","Test":"FuzzAdd","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.104967-07:00","Action":"output","Package":"example.com/fixture","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.106596-07:00","Action":"output","Package":"example.com/fixture","Output":"coverage: 50.0% of statements\n"}
+{"Time":"2026-11-29T17:32:34.107079-07:00","Action":"output","Package":"example.com/fixture","Output":"ok  \texample.com/fixture\t0.198s\tcoverage: 50.0% of statements\n"}
+{"Time":"2026-11-29T17:32:34.131505-07:00","Action":"pass","Package":"example.com/fixture","Elapsed":0.223}

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/jplimack/github/compare/v2.1.0...v2.1.1) (2026-11-30)
+
+
+### Documentation
+
+* accept ADR-0004 to ADR-0007 and close the backlog with evidence ([0da8711](https://github.com/jplimack/github/commit/0da87110186518a6c8ec3e3073d1177b63af285b))
+* record that the planned workflows are built and verified ([5dc732b](https://github.com/jplimack/github/commit/5dc732bab9a5639efaeb65ee8352bcb8696b5bd9))
+
 ## [2.1.0](https://github.com/jplimack/github/compare/v2.0.0...v2.1.0) (2026-11-30)
 
 

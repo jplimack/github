@@ -3,7 +3,7 @@
 Reusable GitHub Actions workflows and composite actions, used by the owner's repos (and anyone else) via a floating release train (`@v1`).
 
 ## Current phase
-Building. The first slice (repo CI, release train, `go-ci` workflow, `pr-comment` action) is live: v1.0.0 is released and `@v1`, `@v1.0`, `@v1.0.0` resolve.
+Maintenance and growth. Every planned workflow and action is built and tested on real runners: CI, release train, linting, labeling, commit checks, attestation, OCI publishing, Go/Node/Rust CI and release, and Homebrew publishing. New work follows the `add-workflow` skill.
 
 ## Outcomes
 - A caller can use `@v1`, `@v1.2` or `@v1.2.3` — proven when a test caller workflow resolves each tag after a release.

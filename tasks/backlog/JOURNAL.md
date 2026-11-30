@@ -25,3 +25,11 @@ Still not evidenced: Renovate opening its first PR, and a minor or patch release
 ## 2026-11-29 — removed resolve-go-version
 
 The owner judged `resolve-go-version` pointless: `actions/setup-go` with `go-version-file` does the same, and nothing here called it. T-0011 and T-0012 are cancelled in practice (both stay draft files). Removing an action is a breaking change under ADR-0001, so this ships as `feat!:`.
+
+## 2026-11-29 — everything planned is built
+
+Merged since the first wrap-up: pr-size, wait-for-checks, helm-lint, rust-ci and rust-setup, attest, evidence, verify-attestation and verify-attestations, oci-publish (image, helm, oci-artifact), go-release, node-release, rust-release and release-artifacts, homebrew-release. v2.1.0 is the first immutable release; v2, v2.1 and v2.1.0 resolve to one commit.
+
+Verified on real GitHub runners: signing and verification of a throwaway artifact, including failure for a tampered file and the wrong signer; an image, a chart and a file artifact published and attested; Go, Node and Rust release archives signed and verified; verification of a real third-party release; a Homebrew formula generated from verified archives.
+
+Not exercised, because they need credentials: publishing to npm or crates.io, pushing to a real Homebrew tap, installing a private-source formula. ADR-0004 to ADR-0007 are still `proposed`; only the owner accepts them. Bugs found building this, all fixed with tests: matrix context in a job output name, tab-IFS `read` collapsing empty fields, an `EXIT` trap on a function-local variable (twice), a shared array carrying docker flags into tool arguments, command substitution swallowing a failed digest check, and a relative output path broken by `cd`.

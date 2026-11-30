@@ -16,14 +16,54 @@ usage() {
 }
 
 
+readonly GOTESTSUM_MODULE=gotest.tools/gotestsum
+readonly DEFAULT_GOTESTSUM_VERSION=v1.13.0
+readonly DEFAULT_REPORT_DIR=.go-ci-reports
+readonly TEST_FORMATS=(github-actions testname pkgname pkgname-and-test-fails testdox standard-verbose standard-quiet dots dots-v2 plain)
+
+# valid_format succeeds when the test output format is one gotestsum (or plain go test) can produce.
+valid_format() {
+  local f
+  for f in "${TEST_FORMATS[@]}"; do
+    [[ ${f} == "$1" ]] && return 0
+  done
+  return 1
+}
+
+# report_test_results writes the job summary and the inline annotations for a go test -json file.
+report_test_results() {
+  local json=$1
+  [[ -f ${json} ]] || return 0
+  if [[ ${GO_CI_TEST_SUMMARY:-true} == true && -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+    "${HERE}/go-test-summary.sh" summary "${json}" >>"${GITHUB_STEP_SUMMARY}" || true
+  fi
+  if [[ ${GO_CI_TEST_ANNOTATIONS:-true} == true ]]; then
+    "${HERE}/go-test-summary.sh" annotations "${json}" . "${GO_CI_MODULE_DIR:-.}" || true
+  fi
+}
+
 stage_test() {
-  local -a args=(go test) pkgs flags
+  local -a args=() pkgs flags
   [[ ${GO_CI_RACE:-true} == true ]] && args+=(-race)
   [[ ${GO_CI_COVERAGE:-true} == true ]] && args+=(-covermode=atomic "-coverprofile=${COVERAGE_FILE}")
   [[ -n ${GO_CI_TEST_TIMEOUT:-} ]] && args+=(-timeout "${GO_CI_TEST_TIMEOUT}")
   mapfile -t flags < <(split "${GO_CI_TEST_FLAGS:-}")
   mapfile -t pkgs < <(split "${GO_CI_PACKAGES:-${DEFAULT_PACKAGES}}")
-  "${args[@]}" "${flags[@]+"${flags[@]}"}" "${pkgs[@]}"
+
+  local format=${GO_CI_TEST_FORMAT:-github-actions}
+  valid_format "${format}" || die "test-format '${format}' is not one of ${TEST_FORMATS[*]}"
+  if [[ ${format} == plain ]]; then
+    go test "${args[@]+"${args[@]}"}" "${flags[@]+"${flags[@]}"}" "${pkgs[@]}"
+  else
+    local report_dir=${GO_CI_REPORT_DIR:-${DEFAULT_REPORT_DIR}} status=0
+    mkdir -p "${report_dir}"
+    go run "${GOTESTSUM_MODULE}@${GO_CI_GOTESTSUM_VERSION:-${DEFAULT_GOTESTSUM_VERSION}}" \
+      --format "${format}" --format-hide-empty-pkg \
+      --jsonfile "${report_dir}/test.json" --junitfile "${report_dir}/junit.xml" \
+      -- "${args[@]+"${args[@]}"}" "${flags[@]+"${flags[@]}"}" "${pkgs[@]}" || status=$?
+    report_test_results "${report_dir}/test.json"
+    [[ ${status} -eq 0 ]] || return "${status}"
+  fi
 
   [[ ${GO_CI_COVERAGE:-true} == true ]] || return 0
   local total

@@ -44,4 +44,31 @@ assert_status 'a malformed env line fails' 1 env GO_CI_STAGE_ENV=NOEQUALS bash -
 
 assert_status 'unknown stage is rejected' 1 "${STAGE}" nonsense
 
+echo "pretty test output"
+SUMMARY_FILE=$(mktemp)
+trap 'rm -f "${SUMMARY_FILE}"' EXIT
+rm -rf "${HERE}/${GOOD}/.go-ci-reports" "${HERE}/${BAD}/.go-ci-reports"
+assert_status 'test writes the JSON and JUnit reports' 0 stage "${GOOD}" test
+assert_eq 'test.json exists' yes "$([[ -s ${HERE}/${GOOD}/.go-ci-reports/test.json ]] && echo yes || echo no)"
+assert_eq 'junit.xml exists' yes "$([[ -s ${HERE}/${GOOD}/.go-ci-reports/junit.xml ]] && echo yes || echo no)"
+assert_status 'the default format groups output for the Actions log' 1 stage "${BAD}" test
+assert_contains 'failures are grouped' "${OUT}" '::group::FAIL TestAdd'
+assert_contains 'failures become inline annotations' "${OUT}" '::error file='
+assert_contains 'the annotation names the failing test' "${OUT}" 'title=Test failure%3A TestAdd'
+GITHUB_STEP_SUMMARY="${SUMMARY_FILE}" GO_CI_MODULE_DIR=tests/go-ci/fixture-failing assert_status 'a failing run still fails the stage' 1 stage "${BAD}" test
+assert_contains 'the job summary says failed' "$(cat "${SUMMARY_FILE}")" '## Go tests: ❌ failed'
+assert_contains 'the summary shows the failing line' "$(cat "${SUMMARY_FILE}")" 'add_test.go:8'
+assert_contains 'annotations use repo-relative paths' "${OUT}" 'file=tests/go-ci/fixture-failing/add_test.go'
+: >"${SUMMARY_FILE}"
+GITHUB_STEP_SUMMARY="${SUMMARY_FILE}" assert_status 'a passing run summarises as passed' 0 stage "${GOOD}" test
+assert_contains 'the summary says passed' "$(cat "${SUMMARY_FILE}")" '✅ passed'
+GO_CI_TEST_SUMMARY=false GO_CI_TEST_ANNOTATIONS=false GITHUB_STEP_SUMMARY="${SUMMARY_FILE}" assert_status 'summary and annotations can be turned off' 1 stage "${BAD}" test
+assert_eq 'no annotation when annotations are off' no "$([[ ${OUT} == *'::error file='* ]] && echo yes || echo no)"
+GO_CI_TEST_FORMAT=testdox assert_status 'testdox format passes' 0 stage "${GOOD}" test
+assert_contains 'testdox prints readable names' "${OUT}" '✓ Add'
+GO_CI_TEST_FORMAT=plain assert_status 'plain keeps the old go test output' 0 stage "${GOOD}" test
+assert_eq 'plain writes no JSON report' no "$([[ ${OUT} == *'::group::'* ]] && echo yes || echo no)"
+GO_CI_TEST_FORMAT=sparkles assert_status 'an unknown format is rejected' 1 stage "${GOOD}" test
+assert_contains 'the error lists the valid formats' "${OUT}" 'github-actions'
+rm -rf "${HERE}/${GOOD}/.go-ci-reports" "${HERE}/${BAD}/.go-ci-reports"
 finish

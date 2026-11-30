@@ -51,6 +51,26 @@ on:
         description: Value for go test -timeout, for example 10m. Empty keeps the Go default.
         type: string
         default: ''
+      test-format:
+        description: 'How test output is printed: github-actions (grouped, collapsible failures), testname, pkgname, pkgname-and-test-fails, testdox, standard-verbose, standard-quiet, dots, dots-v2, or plain for raw go test output. Anything but plain runs go test through gotestsum.'
+        type: string
+        default: github-actions
+      test-summary:
+        description: Write a job summary of the test run (totals, per-package results and coverage, failures, slowest tests).
+        type: boolean
+        default: true
+      test-annotations:
+        description: Annotate failing test lines in the pull request diff and the run summary.
+        type: boolean
+        default: true
+      test-reports:
+        description: Upload the gotestsum JSON and JUnit XML reports as an artifact named go-test-reports-<go version or default>.
+        type: boolean
+        default: true
+      gotestsum-version:
+        description: gotestsum version used for pretty printing and reports.
+        type: string
+        default: v1.13.0 # renovate: datasource=github-releases depName=gotestyourself/gotestsum
       packages:
         description: Space separated package patterns for the test stage.
         type: string
@@ -181,8 +201,21 @@ jobs:
           GO_CI_COVERAGE_MIN: ${{ inputs.coverage-min }}
           GO_CI_TEST_FLAGS: ${{ inputs.go-test-flags }}
           GO_CI_TEST_TIMEOUT: ${{ inputs.test-timeout }}
+          GO_CI_TEST_FORMAT: ${{ inputs.test-format }}
+          GO_CI_TEST_SUMMARY: ${{ inputs.test-summary }}
+          GO_CI_TEST_ANNOTATIONS: ${{ inputs.test-annotations }}
+          GO_CI_GOTESTSUM_VERSION: ${{ inputs.gotestsum-version }}
+          GO_CI_MODULE_DIR: ${{ inputs.working-directory }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" test
+      - name: Upload the test reports
+        if: always() && inputs.test-reports && inputs.test-format != 'plain'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-test-reports-${{ matrix.go-version || 'default' }}
+          path: ${{ inputs.working-directory }}/.go-ci-reports
+          if-no-files-found: ignore
+          retention-days: 7
 
   fuzz:
     name: Fuzz

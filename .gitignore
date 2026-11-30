@@ -3,3 +3,4 @@
 .DS_Store
 .claude/settings.local.json
 coverage.out
+.go-ci-reports/

@@ -1,0 +1,22 @@
+{"Time":"2026-11-29T17:32:34.358114-07:00","Action":"start","Package":"example.com/fixture-failing"}
+{"Time":"2026-11-29T17:32:34.550312-07:00","Action":"run","Package":"example.com/fixture-failing","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.550485-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"TestAdd","Output":"=== RUN   TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.550909-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"TestAdd","Output":"=== PAUSE TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.550922-07:00","Action":"pause","Package":"example.com/fixture-failing","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.55094-07:00","Action":"cont","Package":"example.com/fixture-failing","Test":"TestAdd"}
+{"Time":"2026-11-29T17:32:34.55096-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"TestAdd","Output":"=== CONT  TestAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.550979-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"TestAdd","Output":"    add_test.go:8: Add(2, 3) = -1, want 5\n","OutputType":"error"}
+{"Time":"2026-11-29T17:32:34.551137-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"TestAdd","Output":"--- FAIL: TestAdd (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.55115-07:00","Action":"fail","Package":"example.com/fixture-failing","Test":"TestAdd","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.55117-07:00","Action":"run","Package":"example.com/fixture-failing","Test":"FuzzAdd"}
+{"Time":"2026-11-29T17:32:34.551179-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"FuzzAdd","Output":"=== RUN   FuzzAdd\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.551189-07:00","Action":"run","Package":"example.com/fixture-failing","Test":"FuzzAdd/seed#0"}
+{"Time":"2026-11-29T17:32:34.551197-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"FuzzAdd/seed#0","Output":"=== RUN   FuzzAdd/seed#0\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.551205-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"FuzzAdd/seed#0","Output":"    add_test.go:16: Add(2, 3) is not the sum\n","OutputType":"error"}
+{"Time":"2026-11-29T17:32:34.551219-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"FuzzAdd/seed#0","Output":"--- FAIL: FuzzAdd/seed#0 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.55123-07:00","Action":"fail","Package":"example.com/fixture-failing","Test":"FuzzAdd/seed#0","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.551246-07:00","Action":"output","Package":"example.com/fixture-failing","Test":"FuzzAdd","Output":"--- FAIL: FuzzAdd (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.551272-07:00","Action":"fail","Package":"example.com/fixture-failing","Test":"FuzzAdd","Elapsed":0}
+{"Time":"2026-11-29T17:32:34.551958-07:00","Action":"output","Package":"example.com/fixture-failing","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.552017-07:00","Action":"output","Package":"example.com/fixture-failing","Output":"FAIL\texample.com/fixture-failing\t0.194s\n","OutputType":"frame"}
+{"Time":"2026-11-29T17:32:34.552036-07:00","Action":"fail","Package":"example.com/fixture-failing","Elapsed":0.194}

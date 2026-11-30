@@ -130,3 +130,7 @@ homebrew-release	scripts/homebrew-generate.sh
 homebrew-release	scripts/homebrew-publish.sh
 homebrew-release	templates/homebrew/*
 homebrew-release	tests/homebrew-release/*
+go-module-provenance	.github/workflows/go-module-provenance.yaml
+go-module-provenance	.github/workflows/test-go-module-provenance.yaml
+go-module-provenance	scripts/go-module-zip.sh
+go-module-provenance	tests/go-module-provenance/*

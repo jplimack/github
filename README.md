@@ -24,6 +24,7 @@ jobs:
 | pr-comment | Composite action | [docs/pr-comment.md](docs/pr-comment.md) |
 | lint | Reusable workflow | [docs/lint.md](docs/lint.md) |
 | go-release | Reusable workflow | [docs/go-release.md](docs/go-release.md) |
+| go-module-provenance | Reusable workflow | [docs/go-module-provenance.md](docs/go-module-provenance.md) |
 | node-release | Reusable workflow | [docs/node-release.md](docs/node-release.md) |
 | rust-release | Reusable workflow | [docs/rust-release.md](docs/rust-release.md) |
 | release-artifacts | Composite action | [docs/release-artifacts.md](docs/release-artifacts.md) |

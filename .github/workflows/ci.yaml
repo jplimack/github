@@ -25,6 +25,7 @@ jobs:
       wait-for-checks: ${{ steps.areas.outputs.wait-for-checks }}
       conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
       lint: ${{ steps.areas.outputs.lint }}
+      go-module-provenance: ${{ steps.areas.outputs.go-module-provenance }}
       go-release: ${{ steps.areas.outputs.go-release }}
       node-release: ${{ steps.areas.outputs.node-release }}
       rust-release: ${{ steps.areas.outputs.rust-release }}
@@ -341,6 +342,19 @@ jobs:
       statuses: read
     uses: ./.github/workflows/test-release-artifacts.yaml
 
+  test-go-module-provenance:
+    name: Test go-module-provenance
+    needs: changes
+    if: needs.changes.outputs.go-module-provenance == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-go-module-provenance.yaml
+
   test-lint:
     name: Test lint
     needs: changes
@@ -404,6 +418,7 @@ jobs:
       - test-release-please
       - test-pr-labeler
       - test-lint
+      - test-go-module-provenance
       - test-go-release
       - test-node-release
       - test-rust-release

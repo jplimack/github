@@ -46,7 +46,7 @@ Commit the matching config once (`merge-release-config.sh build` prints it, see 
 | `floating-tags` | `auto` | `auto` (on for `actions`, off otherwise), `true` or `false`. |
 | `app-client-id` | empty | Client id of a GitHub App (pass your repository variable; a reusable workflow cannot read the caller's variables). |
 | secret `app-private-key` | | Private key of that App. |
-| secret `github-token` | | Fallback token when no App is set. |
+| secret `github-token` | | Token used when no App is set. Empty falls back to this workflow's own `GITHUB_TOKEN`, which can open the release PR but whose events start no CI. |
 | output `release-created`, `tag-name` | | Whether this run published a release, and its tag. |
 
 ## Presets
@@ -79,7 +79,7 @@ git clone --depth 1 --branch v1 https://github.com/jplimack/github /tmp/jp
 
 ## Tokens
 
-Events created by the default `GITHUB_TOKEN` do not start other workflow runs, so a release PR opened with it would never get its required checks and could not be merged. Use a GitHub App: install it with `Contents` and `Pull requests` write access, store its client id as a variable and its key as a secret, and pass both. Without an App, pass a personal access token as the `github-token` secret; the workflow fails early if neither is present. Let the App (or token owner) bypass tag protection so it can move `vX` and `vX.Y`.
+Events created by the default `GITHUB_TOKEN` do not start other workflow runs, so a release PR opened with it would never get its required checks and could not be merged. Use a GitHub App: install it with `Contents` and `Pull requests` write access, store its client id as a variable and its key as a secret, and pass both. Without an App, pass a personal access token as the `github-token` secret. With neither, the workflow uses its own `GITHUB_TOKEN`: releases and release PRs work, but the release PR gets no CI. Let the App (or token owner) bypass tag protection so it can move `vX` and `vX.Y`.
 
 ## How a release happens
 

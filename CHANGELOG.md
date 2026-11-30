@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0](https://github.com/jplimack/github/compare/v2.0.0...v2.1.0) (2026-11-30)
+
+
+### Features
+
+* add attest, evidence and verify-attestation, and the verify-attestations workflow ([6025c1d](https://github.com/jplimack/github/commit/6025c1de6668b7d1570617d0680497260724ee77))
+* add go-release, node-release and rust-release and the release-artifacts action ([d4303f2](https://github.com/jplimack/github/commit/d4303f204ea0a843ae53d3f5b0f659f21fcc5ed7))
+* add helm-lint and rust-ci workflows and the rust-setup action ([1348661](https://github.com/jplimack/github/commit/13486618d20a93a368f6c424cdb097c98ae91162))
+* add pr-size and wait-for-checks workflows ([5172ff0](https://github.com/jplimack/github/commit/5172ff074540c116c1ea976a33e1bf1c5babb516))
+* add the homebrew-release workflow ([06bb756](https://github.com/jplimack/github/commit/06bb7563a1f89d0d87c6d865139fb053b4db3b97))
+* add the oci-publish workflow ([7bc063b](https://github.com/jplimack/github/commit/7bc063b6dbeb425b106acd17e64b4e497e55c9e1))
+
+
+### Bug Fixes
+
+* create the pack destination before npm pack ([9e00f60](https://github.com/jplimack/github/commit/9e00f602c36c88861f53362a07eca9111f4db260))
+* keep pr-size's temp directory global for the exit trap ([05647c8](https://github.com/jplimack/github/commit/05647c84f288ff3a6dae99cdef88527902f1b0f1))
+
 ## [2.0.0](https://github.com/jplimack/github/compare/v1.0.0...v2.0.0) (2026-11-29)
 
 

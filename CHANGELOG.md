@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/jplimack/github/compare/v2.1.1...v2.2.0) (2026-11-30)
+
+
+### Features
+
+* pretty-print go-ci test output with gotestsum, a job summary and annotations ([f0956ca](https://github.com/jplimack/github/commit/f0956cad49ff1acf5c4099eff9f6d7e2455b570f))
+
 ## [2.1.1](https://github.com/jplimack/github/compare/v2.1.0...v2.1.1) (2026-11-30)
 
 

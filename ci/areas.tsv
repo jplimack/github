@@ -32,6 +32,7 @@ pr-labeler	.github/workflows/test-pr-labeler.yaml
 pr-labeler	tests/pr-labeler/*
 pr-labeler	config/pr-areas.tsv
 renovate	renovate.json
+renovate	default.json
 run-tool	.github/actions/run-tool/*
 run-tool	.github/workflows/test-run-tool.yaml
 run-tool	tests/run-tool/*

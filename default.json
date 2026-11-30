@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset for repositories that call tx0tx/github: extend it as github>tx0tx/github#v2",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "tx0tx/github is used on its floating major tag (@v2); never pin it to a digest or bump it",
+      "matchDepNames": ["tx0tx/github"],
+      "enabled": false
+    }
+  ]
+}

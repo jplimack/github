@@ -77,6 +77,13 @@ inputs:
     description: Token for the attestation API.
     required: false
     default: ${{ github.token }}
+outputs:
+  provenance-bundle-path:
+    description: Path of the Sigstore bundle for the SLSA provenance, for attaching to a release. Empty when provenance or the github backend is off.
+    value: ${{ steps.provenance.outputs.bundle-path }}
+  provenance-url:
+    description: URL of the provenance attestation in GitHub's attestation store.
+    value: ${{ steps.provenance.outputs.attestation-url }}
 runs:
   using: composite
   steps:
@@ -99,6 +106,7 @@ runs:
           exit 1
         fi
     - name: SLSA build provenance
+      id: provenance
       if: inputs.provenance == 'true' && contains(inputs.backends, 'github')
       uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
       with:

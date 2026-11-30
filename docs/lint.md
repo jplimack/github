@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   lint:
-    uses: jplimack/github/.github/workflows/lint.yaml@v1
+    uses: tx0tx/github/.github/workflows/lint.yaml@v1
     with:
       linters: shellcheck,shfmt,yamllint
       changed-only: true

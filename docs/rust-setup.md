@@ -9,7 +9,7 @@ File: [`.github/actions/rust-setup`](../.github/actions/rust-setup/action.yml)
 ```yaml
 steps:
   - uses: actions/checkout@<sha> # vX.Y.Z
-  - uses: jplimack/github/.github/actions/rust-setup@v1
+  - uses: tx0tx/github/.github/actions/rust-setup@v1
     with:
       toolchain: stable
       components: clippy rustfmt

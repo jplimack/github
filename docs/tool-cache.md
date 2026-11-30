@@ -13,13 +13,13 @@ File: [`.github/actions/tool-cache`](../.github/actions/tool-cache/action.yml)
 ```yaml
 steps:
   - id: cache
-    uses: jplimack/github/.github/actions/tool-cache@v1
+    uses: tx0tx/github/.github/actions/tool-cache@v1
     with:
       tool: typos
       version: v1.52.2
       path: ~/.cache/jp-typos
   - run: ./fetch-and-run   # fills the path on a miss
-  - uses: jplimack/github/.github/actions/tool-cache@v1
+  - uses: tx0tx/github/.github/actions/tool-cache@v1
     with:
       mode: save
       tool: typos

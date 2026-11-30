@@ -8,12 +8,12 @@ File: [`.github/actions/api-budget`](../.github/actions/api-budget/action.yml)
 
 ```yaml
 steps:
-  - uses: jplimack/github/.github/actions/api-budget@v1
+  - uses: tx0tx/github/.github/actions/api-budget@v1
     with:
       phase: start
   - id: work
     run: ./my-script.sh # writes api-calls=<n> to $GITHUB_OUTPUT
-  - uses: jplimack/github/.github/actions/api-budget@v1
+  - uses: tx0tx/github/.github/actions/api-budget@v1
     if: always()
     with:
       phase: end

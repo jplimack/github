@@ -16,7 +16,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    uses: jplimack/github/.github/workflows/rust-release.yaml@v1
+    uses: tx0tx/github/.github/workflows/rust-release.yaml@v1
     with:
       binary-name: myapp
       targets: '[{"target":"x86_64-unknown-linux-gnu"},{"target":"aarch64-apple-darwin","runner":"macos-latest"}]'
@@ -35,7 +35,7 @@ jobs:
 | `cargo-registry-token` | secret | none | crates.io token for publish. |
 | `archives` | output | | Names of the signed archives. |
 
-Builds use `--locked` and no caches. Verify as described in [verifying](verifying.md), pinning `jplimack/github/.github/workflows/rust-release.yaml`.
+Builds use `--locked` and no caches. Verify as described in [verifying](verifying.md), pinning `tx0tx/github/.github/workflows/rust-release.yaml`.
 
 ## How it is tested
 

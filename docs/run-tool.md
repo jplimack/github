@@ -10,7 +10,7 @@ File: [`.github/actions/run-tool`](../.github/actions/run-tool/action.yml)
 steps:
   - uses: actions/checkout@v7
   - id: lint
-    uses: jplimack/github/.github/actions/run-tool@v1
+    uses: tx0tx/github/.github/actions/run-tool@v1
     with:
       tool: actionlint
       args: |

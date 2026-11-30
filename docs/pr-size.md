@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: jplimack/github/.github/workflows/pr-size.yaml@v1
+    uses: tx0tx/github/.github/workflows/pr-size.yaml@v1
     with:
       threshold: 500
 ```

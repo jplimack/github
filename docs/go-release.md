@@ -16,7 +16,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    uses: jplimack/github/.github/workflows/go-release.yaml@v1
+    uses: tx0tx/github/.github/workflows/go-release.yaml@v1
     with:
       binary-name: myapp
       package: ./cmd/myapp
@@ -38,7 +38,7 @@ jobs:
 | `fail-on-severity`, `backends`, `attest-mode` | input | `CRITICAL`, `github,cosign`, `production` | See [attest](attest.md). |
 | `archives` | output | | Names of the signed archives. |
 
-Builds use `CGO_ENABLED=0`, `-trimpath` and a fixed archive order and timestamp (with GNU tar), and **no caches**: a restored cache could weaken the build's integrity. Verify the result as described in [verifying](verifying.md), pinning `jplimack/github/.github/workflows/go-release.yaml`.
+Builds use `CGO_ENABLED=0`, `-trimpath` and a fixed archive order and timestamp (with GNU tar), and **no caches**: a restored cache could weaken the build's integrity. Verify the result as described in [verifying](verifying.md), pinning `tx0tx/github/.github/workflows/go-release.yaml`.
 
 ## How it is tested
 

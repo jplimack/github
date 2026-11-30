@@ -24,7 +24,7 @@ check_pins() {
   while IFS= read -r line; do
     ref=${line#*uses:}
     ref=${ref# }
-    case ${ref} in ./* | jplimack/github/*) continue ;; esac
+    case ${ref} in ./* | tx0tx/github/*) continue ;; esac
     if [[ ! ${ref} =~ ${SHA_PIN} ]]; then
       fail "${rel}: third-party 'uses: ${ref}' is not SHA-pinned with a # vX comment"
     fi

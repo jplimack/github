@@ -14,7 +14,7 @@ jobs:
       checks: read
       statuses: read
       actions: read
-    uses: jplimack/github/.github/workflows/wait-for-checks.yaml@v1
+    uses: tx0tx/github/.github/workflows/wait-for-checks.yaml@v1
     with:
       exclude: |
         deploy*

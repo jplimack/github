@@ -14,7 +14,7 @@ permissions:
   statuses: read
 steps:
   - id: evidence
-    uses: jplimack/github/.github/actions/evidence@v1
+    uses: tx0tx/github/.github/actions/evidence@v1
     with:
       stages: |
         lint=success

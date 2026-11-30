@@ -9,7 +9,7 @@ File: [`.github/workflows/actionlint.yaml`](../.github/workflows/actionlint.yaml
 ```yaml
 jobs:
   actionlint:
-    uses: jplimack/github/.github/workflows/actionlint.yaml@v1
+    uses: tx0tx/github/.github/workflows/actionlint.yaml@v1
 ```
 
 ## Inputs, secrets, outputs

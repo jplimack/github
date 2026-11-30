@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write # release-please pushes the release branch and tag; a caller must grant what a called job asks for
       pull-requests: write # the release PR, and the commit check's comment on PRs
-    uses: jplimack/github/.github/workflows/release-please.yaml@v1
+    uses: tx0tx/github/.github/workflows/release-please.yaml@v1
     with:
       preset: go
       app-client-id: ${{ vars.APP_CLIENT_ID }}
@@ -73,7 +73,7 @@ Merge rules: objects merge key by key, arrays and scalars replace, and a `null` 
 release-please reads its config from the repository through the GitHub API, never from the runner's disk, so a workflow cannot hand it a generated file. The preset is therefore the source of truth and the committed file must equal it: on every pull request the `Config matches preset` job runs `scripts/merge-release-config.sh check` and fails with a diff (and the expected file in the job summary) when it drifts. To create or refresh the file:
 
 ```bash
-git clone --depth 1 --branch v1 https://github.com/jplimack/github /tmp/jp
+git clone --depth 1 --branch v1 https://github.com/tx0tx/github /tmp/jp
 /tmp/jp/scripts/merge-release-config.sh build --preset go --overrides '{}' > release-please-config.json
 ```
 

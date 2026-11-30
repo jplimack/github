@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   helm:
-    uses: jplimack/github/.github/workflows/helm-lint.yaml@v1
+    uses: tx0tx/github/.github/workflows/helm-lint.yaml@v1
     with:
       charts-dir: deploy/charts
       kubernetes-version: 1.33.0

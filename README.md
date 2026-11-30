@@ -1,11 +1,11 @@
-# jplimack/github
+# tx0tx/github
 
 Reusable GitHub Actions workflows and composite actions. Call them from any repository and stay on a release train such as `@v1`: no hashes to bump.
 
 ```yaml
 jobs:
   go:
-    uses: jplimack/github/.github/workflows/go-ci.yaml@v1
+    uses: tx0tx/github/.github/workflows/go-ci.yaml@v1
 ```
 
 ## Documentation index

@@ -22,8 +22,8 @@ File: [`.github/actions/attest`](../.github/actions/attest/action.yml)
 
 ```yaml
 - id: evidence
-  uses: jplimack/github/.github/actions/evidence@v1
-- uses: jplimack/github/.github/actions/attest@v1
+  uses: tx0tx/github/.github/actions/evidence@v1
+- uses: tx0tx/github/.github/actions/attest@v1
   with:
     subject-path: dist/app.tar.gz
     sbom-path: sbom.spdx.json

@@ -1,4 +1,4 @@
-# jplimack/github
+# tx0tx/github
 
 Reusable GitHub Actions workflows and composite actions, used by the owner's repos (and anyone else) via a floating release train (`@v1`).
 
@@ -24,7 +24,7 @@ Maintenance and growth. Every planned workflow and action is built and tested on
 `make help` lists them. `make lint test check` before pushing; `make validate-renovate` checks `renovate.json`.
 
 ## Layout
-`.github/workflows/` reusable workflows (+ this repo's own CI) · `.github/actions/` composite actions · `tests/<name>/` fixtures and tests · `docs/` one page per workflow/action, `docs/adr/` decisions · `README.md` index · `renovate.json`, `release-please-config.json`.
+`.github/workflows/` reusable workflows (+ this repo's own CI) · `.github/actions/` composite actions · `tests/<name>/` fixtures and tests · `docs/` one page per workflow/action, `docs/adr/` decisions · `README.md` index · `renovate.json`, `default.json` (the shared Renovate preset for callers), `release-please-config.json`.
 
 ## Constraints
 - Reusable workflows take a `runs-on` input, default `ubuntu-latest`; this repo's own CI uses `ubicloud-standard-2`.

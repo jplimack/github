@@ -26,7 +26,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    uses: jplimack/github/.github/workflows/go-module-provenance.yaml@v2
+    uses: tx0tx/github/.github/workflows/go-module-provenance.yaml@v2
     with:
       tag: ${{ inputs.tag }}
 ```
@@ -53,7 +53,7 @@ Call it from the release workflow with the tag release-please just created (see 
 
 ## Why a workflow and not actions in your repo
 
-A repository that requires all actions to be pinned to a full commit SHA rejects the shared composite actions at the floating `@v2`, but accepts a reusable workflow at `@v2`. And the signer is this workflow, which is what SLSA Build L3 needs: the caller cannot change the signing steps. Verify as described in [verifying](verifying.md), pinning `jplimack/github/.github/workflows/go-module-provenance.yaml`.
+A repository that requires all actions to be pinned to a full commit SHA rejects the shared composite actions at the floating `@v2`, but accepts a reusable workflow at `@v2`. And the signer is this workflow, which is what SLSA Build L3 needs: the caller cannot change the signing steps. Verify as described in [verifying](verifying.md), pinning `tx0tx/github/.github/workflows/go-module-provenance.yaml`.
 
 ## How it is tested
 

@@ -11,7 +11,7 @@ permissions:
   contents: read
   pull-requests: write # job level is enough
 steps:
-  - uses: jplimack/github/.github/actions/pr-comment@v1
+  - uses: tx0tx/github/.github/actions/pr-comment@v1
     with:
       key: commit-check
       body: |

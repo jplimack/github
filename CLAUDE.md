@@ -12,4 +12,4 @@ Project skill: `add-workflow` (every new workflow or action). Skills: `charlotte
 
 ## Gotchas
 - PRs/tags created with `GITHUB_TOKEN` trigger no workflows; release-please and the floating-tag job use the GitHub App token.
-- `uses: ./...` inside a reusable workflow resolves against the *caller's* repo; call siblings by `jplimack/github/...@ref`.
+- `uses: ./...` inside a reusable workflow resolves against the *caller's* repo; call siblings by `tx0tx/github/...@ref`.

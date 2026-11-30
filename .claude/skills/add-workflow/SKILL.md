@@ -1,6 +1,6 @@
 ---
 name: add-workflow
-description: Adds a reusable workflow or composite action to jplimack/github with its tests, docs, README entry and CI wiring. Use when asked to add, extend or port a workflow, action or language toolchain (go, node, rust) here. Does not trigger for editing one existing workflow's logic, for caller repositories, or for release-please configuration.
+description: Adds a reusable workflow or composite action to tx0tx/github with its tests, docs, README entry and CI wiring. Use when asked to add, extend or port a workflow, action or language toolchain (go, node, rust) here. Does not trigger for editing one existing workflow's logic, for caller repositories, or for release-please configuration.
 ---
 
 # Add a workflow or action

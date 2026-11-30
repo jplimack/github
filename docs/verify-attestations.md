@@ -14,11 +14,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: jplimack/github/.github/workflows/verify-attestations.yaml@v1
+    uses: tx0tx/github/.github/workflows/verify-attestations.yaml@v1
     with:
       subject: oci://ghcr.io/owner/image@sha256:0123...
       repository: owner/repo
-      signer-workflow: jplimack/github/.github/workflows/oci-publish.yaml
+      signer-workflow: tx0tx/github/.github/workflows/oci-publish.yaml
       signer-digest: 0123456789abcdef0123456789abcdef01234567
       predicate-types: |
         https://slsa.dev/provenance/v1

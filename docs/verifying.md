@@ -6,7 +6,7 @@ Everything published from here is attested: SLSA v1 build provenance, plus an SB
 
 Provenance names the workflow that built the artifact. Callers use `@v1`, a tag that moves with every release, so `@v1` is **not** an identity a verifier can trust. A verifier pins:
 
-- the **workflow path**, for example `jplimack/github/.github/workflows/oci-publish.yaml`, so only that workflow's signatures count; and
+- the **workflow path**, for example `tx0tx/github/.github/workflows/oci-publish.yaml`, so only that workflow's signatures count; and
 - optionally the **commit SHA** of that workflow (`--signer-digest`), so only an exact, reviewed version counts. The SHA is the `job_workflow_sha` in the signing certificate; `vX.Y.Z` tags are immutable once [immutable releases](adr/ADR-0007-immutable-releases.md) are on.
 
 ## Commands
@@ -16,7 +16,7 @@ A file (binary, archive, SBOM):
 ```sh
 gh attestation verify app.tar.gz \
   --repo owner/repo \
-  --signer-workflow jplimack/github/.github/workflows/go-release.yaml \
+  --signer-workflow tx0tx/github/.github/workflows/go-release.yaml \
   --signer-digest <sha>
 ```
 
@@ -25,19 +25,19 @@ A container image or Helm chart, by digest:
 ```sh
 gh attestation verify oci://ghcr.io/owner/image@sha256:<digest> \
   --repo owner/repo \
-  --signer-workflow jplimack/github/.github/workflows/oci-publish.yaml
+  --signer-workflow tx0tx/github/.github/workflows/oci-publish.yaml
 
 cosign verify-attestation ghcr.io/owner/image@sha256:<digest> \
   --type https://in-toto.io/attestation/vulns/v0.1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/jplimack/github/\.github/workflows/oci-publish\.yaml@'
+  --certificate-identity-regexp '^https://github.com/tx0tx/github/\.github/workflows/oci-publish\.yaml@'
 ```
 
 Add `--predicate-type <uri> --format json` to read a specific predicate, for example the review evidence:
 
 ```sh
 gh attestation verify app.tar.gz --repo owner/repo \
-  --signer-workflow jplimack/github/.github/workflows/go-release.yaml \
+  --signer-workflow tx0tx/github/.github/workflows/go-release.yaml \
   --predicate-type https://jplimack.github.io/github/predicates/review-evidence/v1 \
   --format json | jq '.[0].verificationResult.statement.predicate'
 ```

@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   rust:
-    uses: jplimack/github/.github/workflows/rust-ci.yaml@v1
+    uses: tx0tx/github/.github/workflows/rust-ci.yaml@v1
     with:
       runs-on: ubicloud-standard-2
       toolchains: '["stable","beta"]'

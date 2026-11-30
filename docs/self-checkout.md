@@ -12,7 +12,7 @@ In a reusable workflow, `uses: ./.github/actions/x` resolves against the **calle
 
 ```yaml
 steps:
-  - uses: jplimack/github/.github/actions/self-checkout@v1
+  - uses: tx0tx/github/.github/actions/self-checkout@v1
   - uses: ./.jp/.github/actions/sbom
     with:
       target: dist

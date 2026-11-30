@@ -9,7 +9,7 @@ File: [`.github/workflows/homebrew-release.yaml`](../.github/workflows/homebrew-
 ```yaml
 jobs:
   brew:
-    uses: jplimack/github/.github/workflows/homebrew-release.yaml@v1
+    uses: tx0tx/github/.github/workflows/homebrew-release.yaml@v1
     with:
       tag: v1.2.3
       name: myapp
@@ -21,7 +21,7 @@ jobs:
         macos-amd64=myapp_{version}_darwin_amd64.tar.gz
         linux-amd64=myapp_{version}_linux_amd64.tar.gz
       tap: owner/homebrew-tap
-      signer-workflow: jplimack/github/.github/workflows/go-release.yaml
+      signer-workflow: tx0tx/github/.github/workflows/go-release.yaml
     secrets:
       tap-token: ${{ secrets.TAP_TOKEN }}
 ```

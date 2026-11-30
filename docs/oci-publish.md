@@ -19,7 +19,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    uses: jplimack/github/.github/workflows/oci-publish.yaml@v1
+    uses: tx0tx/github/.github/workflows/oci-publish.yaml@v1
     with:
       image: ghcr.io/owner/app
       version: 1.2.3
@@ -54,7 +54,7 @@ No build caches are used: a restored cache could weaken the build's integrity.
 | `backends`, `attest-mode` | `github,cosign`, `production` | See [attest](attest.md). |
 | `registry` | `ghcr.io` | Login host. Secrets `registry-username` / `registry-password` default to the actor and `GITHUB_TOKEN`; the vulnerability scan pulls with the same login, so private images work. |
 
-Outputs: `digest`, `reference` (`repository@digest`), `tags`. Verify what it published with [verifying](verifying.md): pin the signer to `jplimack/github/.github/workflows/oci-publish.yaml`.
+Outputs: `digest`, `reference` (`repository@digest`), `tags`. Verify what it published with [verifying](verifying.md): pin the signer to `tx0tx/github/.github/workflows/oci-publish.yaml`.
 
 ## How it is tested
 

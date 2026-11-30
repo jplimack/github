@@ -16,7 +16,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    uses: jplimack/github/.github/workflows/node-release.yaml@v1
+    uses: tx0tx/github/.github/workflows/node-release.yaml@v1
     with:
       publish: true
     secrets:
@@ -33,7 +33,7 @@ jobs:
 | `tag`, `upload`, `fail-on-severity`, `backends`, `attest-mode` | input | as [go-release](go-release.md) | |
 | `tarball` | output | | Name of the signed tarball. |
 
-npm's own provenance is a separate signature from the attestations here; both are produced. Verify as described in [verifying](verifying.md), pinning `jplimack/github/.github/workflows/node-release.yaml`.
+npm's own provenance is a separate signature from the attestations here; both are produced. Verify as described in [verifying](verifying.md), pinning `tx0tx/github/.github/workflows/node-release.yaml`.
 
 ## How it is tested
 

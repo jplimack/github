@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # for the sticky comment
-    uses: jplimack/github/.github/workflows/conventional-commits.yaml@v1
+    uses: tx0tx/github/.github/workflows/conventional-commits.yaml@v1
     with:
       merge-method: rebase # rebase | squash | both (default)
 ```

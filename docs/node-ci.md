@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   node:
-    uses: jplimack/github/.github/workflows/node-ci.yaml@v1
+    uses: tx0tx/github/.github/workflows/node-ci.yaml@v1
     with:
       runs-on: ubicloud-standard-2 # optional, defaults to ubuntu-latest
       e2e: npm run e2e

@@ -7,11 +7,11 @@ File: [`.github/actions/verify-attestation`](../.github/actions/verify-attestati
 ## Usage
 
 ```yaml
-- uses: jplimack/github/.github/actions/verify-attestation@v1
+- uses: tx0tx/github/.github/actions/verify-attestation@v1
   with:
     subject: dist/app.tar.gz            # or oci://ghcr.io/owner/image@sha256:...
     repository: owner/repo
-    signer-workflow: jplimack/github/.github/workflows/oci-publish.yaml
+    signer-workflow: tx0tx/github/.github/workflows/oci-publish.yaml
     signer-digest: <commit sha of that workflow>
     predicate-types: |
       https://slsa.dev/provenance/v1

@@ -1,6 +1,6 @@
 # Invariants
 
-These hold everywhere in jplimack/github. A change that breaks one is wrong even if every test passes; say so
+These hold everywhere in tx0tx/github. A change that breaks one is wrong even if every test passes; say so
 and stop rather than work around it.
 
 - **Three tags per release.** Each release pushes `vX.Y.Z`, `vX.Y` and `vX`; `vX.Y.Z` is never moved or deleted; `vX`/`vX.Y` only advance within their line.

@@ -20,7 +20,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: jplimack/github/.github/workflows/pr-labeler.yaml@v1
+    uses: tx0tx/github/.github/workflows/pr-labeler.yaml@v1
     with:
       type-labels: true
 ```

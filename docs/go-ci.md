@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   go:
-    uses: jplimack/github/.github/workflows/go-ci.yaml@v1
+    uses: tx0tx/github/.github/workflows/go-ci.yaml@v1
     with:
       runs-on: ubicloud-standard-2 # optional, defaults to ubuntu-latest
       coverage-min: '70'

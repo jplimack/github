@@ -9,7 +9,7 @@ File: [`.github/actions/node-setup`](../.github/actions/node-setup/action.yml)
 ```yaml
 steps:
   - uses: actions/checkout@<sha>
-  - uses: jplimack/github/.github/actions/node-setup@v1
+  - uses: tx0tx/github/.github/actions/node-setup@v1
     with:
       working-directory: web
 ```

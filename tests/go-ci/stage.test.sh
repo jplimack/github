@@ -28,6 +28,15 @@ assert_contains 'coverage-min failure says why' "${OUT}" 'below coverage-min'
 assert_status 'coverage-min below actual passes' 0 env GO_CI_COVERAGE_MIN=1 bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
 assert_status 'test-flags are passed through' 0 env GO_CI_TEST_FLAGS='-run TestAdd -count=1' GO_CI_TEST_TIMEOUT=2m bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
 
+assert_status 'coverage-package-min met passes' 0 env GO_CI_COVERAGE_PACKAGE_MIN='.=40' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+assert_contains 'coverage-package-min reports the package' "${OUT}" 'coverage .: 50.0% (minimum 40%)'
+assert_status 'coverage-package-min not met fails' 1 env GO_CI_COVERAGE_PACKAGE_MIN='.=60' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+assert_contains 'coverage-package-min failure names the package' "${OUT}" 'coverage .: 50.0% is below 60%'
+assert_status 'coverage-package-min rule matching no package fails' 1 env GO_CI_COVERAGE_PACKAGE_MIN='nope=1' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+assert_status 'coverage-package-min needs coverage' 1 env GO_CI_COVERAGE=false GO_CI_COVERAGE_PACKAGE_MIN='.=1' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+assert_status 'test-env reaches go test' 0 env GO_CI_STAGE_ENV=$'FIXTURE_CHECK_ENV=1\nFIXTURE_ENV=set' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+assert_status 'a test that needs the env fails without it' 1 env GO_CI_STAGE_ENV='FIXTURE_CHECK_ENV=1' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' test"
+
 assert_status 'fuzz passes on the good fixture' 0 stage "${GOOD}" fuzz
 assert_contains 'fuzz names the target' "${OUT}" 'fuzzed 1 target(s)'
 assert_status 'fuzz fails on the failing fixture' 1 stage "${BAD}" fuzz
@@ -41,6 +50,21 @@ assert_status 'e2e passes on the good fixture' 0 stage "${GOOD}" e2e
 assert_status 'e2e fails on the failing fixture' 1 stage "${BAD}" e2e
 assert_status 'e2e env reaches the command' 0 env GO_CI_STAGE_ENV=E2E_EXPECT=4 GO_CI_E2E_SETUP=true bash -c "cd '${HERE}/${BAD}' && GO_CI_E2E='[[ \${E2E_EXPECT} == 4 ]]' '${STAGE}' e2e"
 assert_status 'a malformed env line fails' 1 env GO_CI_STAGE_ENV=NOEQUALS bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' e2e"
+
+FAKE_BIN=$(mktemp -d)
+cat >"${FAKE_BIN}/docker" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FAKE_DOCKER_LOG}"
+[[ ${FAKE_DOCKER_READY:-yes} == yes || $1 != exec ]]
+FAKE
+chmod +x "${FAKE_BIN}/docker"
+export FAKE_DOCKER_LOG="${FAKE_BIN}/log"
+: >"${FAKE_DOCKER_LOG}"
+assert_status 'postgres starts the container and waits for it' 0 env PATH="${FAKE_BIN}:${PATH}" GO_CI_POSTGRES_IMAGE=postgres:17-alpine GO_CI_POSTGRES_USER=u GO_CI_POSTGRES_PASSWORD=p GO_CI_POSTGRES_DB=d "${STAGE}" postgres
+assert_contains 'postgres publishes 5432 with the image' "$(cat "${FAKE_DOCKER_LOG}")" 'run -d --name go-ci-postgres -p 5432:5432 -e POSTGRES_USER=u -e POSTGRES_PASSWORD=p -e POSTGRES_DB=d postgres:17-alpine'
+assert_contains 'postgres readiness is checked over TCP' "$(cat "${FAKE_DOCKER_LOG}")" 'pg_isready -h 127.0.0.1 -U u -d d'
+assert_status 'postgres without an image fails' 1 env -u GO_CI_POSTGRES_IMAGE PATH="${FAKE_BIN}:${PATH}" "${STAGE}" postgres
+rm -rf "${FAKE_BIN}"
 
 assert_status 'unknown stage is rejected' 1 "${STAGE}" nonsense
 

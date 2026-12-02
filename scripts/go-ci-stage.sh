@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one go-ci stage (test, fuzz, integration, e2e, vuln) from the current directory.
+# Run one go-ci stage (test, fuzz, integration, e2e, vuln) or the postgres helper from the current directory.
 # Configuration arrives through GO_CI_* environment variables set by .github/workflows/go-ci.yaml.
 set -euo pipefail
 
@@ -12,7 +12,7 @@ readonly DEFAULT_PACKAGES=./...
 readonly COVERAGE_FILE=coverage.out
 
 usage() {
-  echo 'usage: go-ci-stage.sh test|fuzz|integration|e2e|vuln' >&2
+  echo 'usage: go-ci-stage.sh test|fuzz|integration|e2e|vuln|postgres' >&2
 }
 
 
@@ -44,6 +44,7 @@ report_test_results() {
 
 stage_test() {
   local -a args=() pkgs flags
+  export_env "${GO_CI_STAGE_ENV:-}"
   [[ ${GO_CI_RACE:-true} == true ]] && args+=(-race)
   [[ ${GO_CI_COVERAGE:-true} == true ]] && args+=(-covermode=atomic "-coverprofile=${COVERAGE_FILE}")
   [[ -n ${GO_CI_TEST_TIMEOUT:-} ]] && args+=(-timeout "${GO_CI_TEST_TIMEOUT}")
@@ -65,16 +66,27 @@ stage_test() {
     [[ ${status} -eq 0 ]] || return "${status}"
   fi
 
-  [[ ${GO_CI_COVERAGE:-true} == true ]] || return 0
+  if [[ ${GO_CI_COVERAGE:-true} != true ]]; then
+    [[ -z ${GO_CI_COVERAGE_PACKAGE_MIN:-} ]] || die 'coverage-package-min needs coverage: true'
+    return 0
+  fi
   local total
   total=$(go tool cover -func="${COVERAGE_FILE}" | tail -n 1)
   echo "${total}"
-  [[ -n ${GO_CI_COVERAGE_MIN:-} ]] || return 0
-  local percent
-  percent=$(awk '{ gsub("%", "", $NF); print $NF }' <<<"${total}")
-  if awk -v got="${percent}" -v min="${GO_CI_COVERAGE_MIN}" 'BEGIN { exit !(got + 0 < min + 0) }'; then
-    die "coverage ${percent}% is below coverage-min ${GO_CI_COVERAGE_MIN}%"
+  if [[ -n ${GO_CI_COVERAGE_MIN:-} ]]; then
+    local percent
+    percent=$(awk '{ gsub("%", "", $NF); print $NF }' <<<"${total}")
+    if awk -v got="${percent}" -v min="${GO_CI_COVERAGE_MIN}" 'BEGIN { exit !(got + 0 < min + 0) }'; then
+      die "coverage ${percent}% is below coverage-min ${GO_CI_COVERAGE_MIN}%"
+    fi
   fi
+  check_package_coverage
+}
+
+# check_package_coverage applies the coverage-package-min rules to the profile.
+check_package_coverage() {
+  [[ -n ${GO_CI_COVERAGE_PACKAGE_MIN:-} ]] || return 0
+  "${HERE}/go-coverage-gate.sh" "${COVERAGE_FILE}" "$(go list -m)" "${GO_CI_COVERAGE_PACKAGE_MIN}"
 }
 
 stage_fuzz() {
@@ -118,7 +130,29 @@ stage_e2e() {
 }
 
 stage_vuln() {
-  go run "golang.org/x/vuln/cmd/govulncheck@${GO_CI_GOVULNCHECK_VERSION:?}" ./...
+  local -a args
+  mapfile -t args < <(split "${GO_CI_GOVULNCHECK_ARGS:-}")
+  go run "golang.org/x/vuln/cmd/govulncheck@${GO_CI_GOVULNCHECK_VERSION:?}" "${args[@]+"${args[@]}"}" ./...
+}
+
+# stage_postgres starts a postgres container on localhost:5432 and waits until it accepts connections.
+# The container is left running: the job's runner is discarded when the job ends.
+stage_postgres() {
+  : "${GO_CI_POSTGRES_IMAGE:?postgres-image is empty}"
+  local user=${GO_CI_POSTGRES_USER:-postgres} password=${GO_CI_POSTGRES_PASSWORD:-postgres} db=${GO_CI_POSTGRES_DB:-postgres}
+  docker run -d --name go-ci-postgres -p 5432:5432 \
+    -e "POSTGRES_USER=${user}" -e "POSTGRES_PASSWORD=${password}" -e "POSTGRES_DB=${db}" \
+    "${GO_CI_POSTGRES_IMAGE}" >/dev/null
+  local i
+  for ((i = 0; i < 60; i++)); do
+    if docker exec go-ci-postgres pg_isready -h 127.0.0.1 -U "${user}" -d "${db}" >/dev/null 2>&1; then
+      echo "postgres is ready"
+      return 0
+    fi
+    sleep 1
+  done
+  docker logs go-ci-postgres >&2 || true
+  die 'postgres did not become ready within 60s'
 }
 
 main() {
@@ -127,7 +161,7 @@ main() {
     return 1
   fi
   case $1 in
-    test | fuzz | integration | e2e | vuln) "stage_$1" ;;
+    test | fuzz | integration | e2e | vuln | postgres) "stage_$1" ;;
     *)
       usage
       return 1

@@ -33,6 +33,12 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `golangci-lint-version` | pinned | golangci-lint version. Renovate keeps the default current. |
 | `golangci-lint-args` | empty | Extra golangci-lint arguments. |
 | `govulncheck-version` | pinned | govulncheck version. Renovate keeps the default current. |
+| `govulncheck-args` | empty | Extra govulncheck arguments, space separated, placed before `./...`. For example `-scan package` for a module whose source govulncheck cannot yet type-check. |
+| `setup-command` | empty | Shell command run in `working-directory` after checkout and toolchain setup in **every** job (lint, test, fuzz, integration, e2e, vuln), for example `make proto-generate` when the build needs generated code. |
+| `coverage-package-min` | empty | Per-package minimums, one `<package regexp>=<percent>` per line; see [Per-package coverage](#per-package-coverage). |
+| `test-env` | empty | `KEY=VALUE` lines exported for the test stage, for example `DB_URL=...`. |
+| `postgres-image` | empty | For example `postgres:17-alpine`. When set, the test and integration jobs start it on `localhost:5432` and wait until it is ready; see [Postgres](#postgres). |
+| `postgres-user`, `postgres-password`, `postgres-db` | `postgres` | `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` of that container. Test credentials, not secrets. |
 | `race` | `true` | Run tests with `-race`. |
 | `go-test-flags` | empty | Extra `go test` flags, space separated. |
 | `packages` | `./...` | Package patterns for the test stage. |
@@ -48,6 +54,37 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `gotestsum-version` | pinned | [gotestsum](https://github.com/gotestyourself/gotestsum) version. Renovate keeps the default current. |
 
 No secrets.
+
+## Per-package coverage
+
+`coverage-min` gates the module total. `coverage-package-min` gates chosen packages on their own, one rule per line:
+
+```yaml
+with:
+  coverage-min: '95'
+  coverage-package-min: |
+    pkg/retry|pkg/backoff|pkg/resilience/(budget|breaker|bulkhead|hedge)=100
+    internal/store=90
+```
+
+The regexp (extended, anchored at both ends) is matched against each package directory relative to the module root; `.` is the root package. A subpackage is a package of its own: `pkg/retry` does not cover `pkg/retry/sub`. Every matching package must reach the percentage by itself, a package with no statements is skipped, and a rule that matches no package fails, so a typo cannot pass. The rules need `coverage: true`. The logic is [`scripts/go-coverage-gate.sh`](../scripts/go-coverage-gate.sh).
+
+## Postgres
+
+`postgres-image` starts a container with `docker run` on `localhost:5432` in the test and integration jobs, then waits on `pg_isready` over TCP. Point the tests at it with `test-env` (and `integration-env`):
+
+```yaml
+with:
+  setup-command: make proto-generate
+  postgres-image: postgres:17-alpine
+  postgres-user: app
+  postgres-password: app
+  postgres-db: app
+  test-env: |
+    DB_URL=postgres://app:app@localhost:5432/app?sslmode=disable
+```
+
+It needs a runner with Docker (GitHub-hosted Ubuntu and Ubicloud have it).
 
 ## Pretty test output
 
@@ -82,4 +119,5 @@ The Go version comes from `go.mod` (the `toolchain` line, else the `go` line). C
 - `tests/go-ci/fixture/` is a passing module with a unit test, a fuzz target, a build-tagged integration test and an `e2e.sh`. `test-go-ci.yaml` runs go-ci on it with defaults on two runners and with every stage on, then checks every `*-result` output is `success`.
 - `tests/go-ci/fixture-failing/` fails every stage. `tests/go-ci/stage.test.sh` (including the pretty-output behavior) (part of `make test`) and the `failing-stages` jobs prove each stage exits non-zero on it, and cover `coverage-min`, flags, env and compose-less integration.
 - `tests/go-ci/summary.test.sh` (35 assertions) tests the summary and annotation script against recorded `go test -json` output from both fixtures plus synthetic edge cases: build failures, skips, slow tests, subdirectory modules, noise lines and message escaping.
+- `tests/go-ci/coverage-gate.test.sh` covers the per-package rules; `stage.test.sh` covers `test-env` and `postgres` (with a fake `docker`). The `setup-coverage-postgres` job of `test-go-ci.yaml` runs `setup-command`, `coverage-package-min`, `govulncheck-args` and a real postgres container.
 - Lint and vuln failure paths are not seeded; they rely on the upstream tools' exit codes.

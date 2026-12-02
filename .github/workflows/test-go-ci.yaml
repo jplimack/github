@@ -33,6 +33,23 @@ jobs:
       e2e: ./e2e.sh
       e2e-env: E2E_EXPECT=3
 
+  setup-coverage-postgres:
+    name: setup-command, test-env, per-package coverage, govulncheck-args and postgres
+    uses: ./.github/workflows/go-ci.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/go-ci/fixture
+      setup-command: echo generated > generated.txt
+      test-env: |
+        FIXTURE_CHECK_ENV=1
+        FIXTURE_ENV=set
+      coverage-package-min: |
+        \.=40
+      govulncheck-args: -scan package
+      postgres-image: postgres:17-alpine
+      integration: test -f generated.txt && (echo > /dev/tcp/127.0.0.1/5432)
+      e2e: test -f generated.txt && ./e2e.sh
+
   results:
     name: stage results are reported
     needs: every-stage

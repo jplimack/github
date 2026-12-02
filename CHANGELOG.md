@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.6.0](https://github.com/tx0tx/github/compare/v2.5.0...v2.6.0) (2026-12-02)
+
+
+### Features
+
+* add reusable OpenSSF Scorecard workflow ([de5920c](https://github.com/tx0tx/github/commit/de5920c453c40c55678d22b6d70c233529070058))
+* drop the ignored runs-on input from the scorecard workflow ([cc37cf6](https://github.com/tx0tx/github/commit/cc37cf6676331f4b70877057b5695d744f995657))
+
+
+### Documentation
+
+* list the scorecard test in the supply-chain shard ([6db935b](https://github.com/tx0tx/github/commit/6db935b91527f86230c5e71705934cee5ad7b508))
+
 ## [2.5.0](https://github.com/tx0tx/github/compare/v2.4.2...v2.5.0) (2026-11-30)
 
 

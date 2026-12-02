@@ -1,0 +1,19 @@
+name: Test scorecard
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  scorecard:
+    name: the analysis runs without publishing
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+      actions: read
+    uses: ./.github/workflows/scorecard.yaml
+    with:
+      publish-results: false

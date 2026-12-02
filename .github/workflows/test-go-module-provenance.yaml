@@ -19,8 +19,8 @@ jobs:
       statuses: read
     with:
       runs-on: ubicloud-standard-2
-      repository: jplimack/retry
-      tag: v0.2.1
+      repository: tx0tx/slacker
+      tag: v0.1.0
       upload: false
       attest-mode: test
 
@@ -34,5 +34,5 @@ jobs:
           NAME: ${{ needs.module.outputs.name }}
           SUM: ${{ needs.module.outputs.sum }}
         run: |
-          [[ "$NAME" == retry-v0.2.1.zip ]] || { echo "unexpected name '$NAME'" >&2; exit 1; }
+          [[ "$NAME" == slacker-v0.1.0.zip ]] || { echo "unexpected name '$NAME'" >&2; exit 1; }
           [[ "$SUM" == h1:* ]] || { echo "unexpected sum '$SUM'" >&2; exit 1; }

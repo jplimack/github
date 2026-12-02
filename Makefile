@@ -24,8 +24,8 @@ lint-actions: ## Run actionlint with .github/actionlint.yaml (CI runs the same c
 lint-shell: ## Run shellcheck on the shell scripts
 	find scripts tests .github/actions -name '*.sh' -print0 | xargs -0 shellcheck
 
-validate-renovate: ## Validate renovate.json and the shared preset default.json
-	$(NPX) --yes --package renovate@$(RENOVATE_VERSION) -- renovate-config-validator --strict renovate.json default.json
+validate-renovate: ## Validate renovate.json and the shared presets default.json and go.json
+	$(NPX) --yes --package renovate@$(RENOVATE_VERSION) -- renovate-config-validator --strict renovate.json default.json go.json
 
 ## Test
 test: ## Run the shell tests

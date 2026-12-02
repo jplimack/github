@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate preset for Go repositories that call tx0tx/github: extend it as github>tx0tx/github:go#v2 next to github>tx0tx/github#v2",
+  "postUpdateOptions": ["gomodTidy"],
+  "customManagers": [
+    {
+      "description": "A tool version in a Makefile, marked by a `# renovate: datasource=... depName=...` comment on the line above it, for example golangci-lint",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)Makefile$/", "/\\.mk$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[A-Za-z0-9_]+ *[:?]?= *(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "description": "golangci-lint-version and govulncheck-version passed to the go-ci reusable workflow, marked by a trailing `# renovate: datasource=... depName=...` comment",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "(?:golangci-lint|govulncheck)-version: *(?<currentValue>\\S+) +# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)"
+      ]
+    }
+  ]
+}

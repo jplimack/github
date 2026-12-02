@@ -29,6 +29,19 @@ jobs:
       e2e-env: E2E_EXPECT=3
       audit-level: critical
 
+  make-targets:
+    name: Makefile targets run as a matrix
+    uses: ./.github/workflows/node-ci.yaml
+    with:
+      working-directory: tests/node-ci/fixture
+      lint: false
+      typecheck: false
+      test: false
+      vuln: false
+      build: false
+      make-targets: check, toolchain
+      make-cache-paths: tests/node-ci/fixture/bin
+
   pnpm:
     name: pnpm project
     uses: ./.github/workflows/node-ci.yaml
@@ -37,7 +50,7 @@ jobs:
 
   results:
     name: stage results are reported
-    needs: every-stage
+    needs: [every-stage, make-targets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -50,8 +63,11 @@ jobs:
           E2E: ${{ needs.every-stage.outputs.e2e-result }}
           VULN: ${{ needs.every-stage.outputs.vuln-result }}
           BUILD: ${{ needs.every-stage.outputs.build-result }}
+          MAKE: ${{ needs.make-targets.outputs.make-result }}
+          SKIPPED_LINT: ${{ needs.make-targets.outputs.lint-result }}
         run: |
-          for result in "$LINT" "$TYPECHECK" "$TEST" "$INTEGRATION" "$E2E" "$VULN" "$BUILD"; do
+          [[ ${SKIPPED_LINT} == skipped ]] || { echo "lint should be skipped in make-targets mode, got '${SKIPPED_LINT}'" >&2; exit 1; }
+          for result in "$LINT" "$TYPECHECK" "$TEST" "$INTEGRATION" "$E2E" "$VULN" "$BUILD" "$MAKE"; do
             [[ ${result} == success ]] || { echo "stage result '${result}'" >&2; exit 1; }
           done
 

@@ -6,6 +6,8 @@ readonly ROOT=${REPO_ROOT:-.}
 readonly SHA_PIN='@[0-9a-f]{40}[[:space:]]+#[[:space:]]*v[0-9]'
 # shellcheck disable=SC2016 # a literal GitHub expression, not a shell expansion
 readonly RUNS_ON_INPUT='${{ inputs.runs-on }}'
+# Workflows whose runner label must be a literal: the Scorecard API rejects an expression (docs/scorecard.md).
+readonly LITERAL_RUNNER_WORKFLOWS='scorecard.yaml'
 STATUS=0
 
 fail() {
@@ -54,7 +56,7 @@ main() {
       check_permissions "${f}" "${rel}"
     fi
     check_pins "${f}" "${rel}"
-    if [[ $(basename "${f}") != test-* ]] && grep -Eq '^[[:space:]]+workflow_call:' "${f}"; then
+    if [[ $(basename "${f}") != test-* && " ${LITERAL_RUNNER_WORKFLOWS} " != *" $(basename "${f}") "* ]] && grep -Eq '^[[:space:]]+workflow_call:' "${f}"; then
       check_runner "${f}" "${rel}"
     fi
   done

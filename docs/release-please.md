@@ -47,7 +47,8 @@ Commit the matching config once (`merge-release-config.sh build` prints it, see 
 | `app-client-id` | empty | Client id of a GitHub App (pass your repository variable; a reusable workflow cannot read the caller's variables). |
 | secret `app-private-key` | | Private key of that App. |
 | secret `github-token` | | Token used when no App is set. Empty falls back to this workflow's own `GITHUB_TOKEN`, which can open the release PR but whose events start no CI. |
-| output `release-created`, `tag-name` | | Whether this run published a release, and its tag. |
+| output `release-created`, `tag-name` | | Whether this run published a release of the root package, and its tag. In a monorepo with no root package (`".": null`) `release-created` is always false. |
+| output `releases-created`, `paths-released` | | Whether this run published a release of any package, and the JSON list of released package paths (`[]` when none). Gate a monorepo's publish job on `releases-created`. |
 
 ## Presets
 

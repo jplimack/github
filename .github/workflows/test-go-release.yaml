@@ -26,14 +26,37 @@ jobs:
       fail-on-severity: none
       attest-mode: test
 
+  setup-command:
+    name: runs setup-command before the build
+    uses: ./.github/workflows/go-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/go-release/fixture
+      # The fixture does not compile until this writes generated.go.
+      setup-command: printf 'package main\n\nconst generated = "from setup-command"\n' > generated.go
+      binary-name: generated
+      version: 0.0.0-ci
+      targets: '["linux/amd64"]'
+      fail-on-severity: none
+      attest-mode: test
+
   results:
     name: both archives were produced
-    needs: release
+    needs: [release, setup-command]
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:
       - name: The archives are named for their targets
         env:
           ARCHIVES: ${{ needs.release.outputs.archives }}
+          GENERATED: ${{ needs.setup-command.outputs.archives }}
         run: |
           [[ "$ARCHIVES" == *fixture_0.0.0-ci_linux_amd64.tar.gz* && "$ARCHIVES" == *fixture_0.0.0-ci_windows_amd64.zip* ]] || { echo "unexpected archives: $ARCHIVES" >&2; exit 1; }
+          [[ "$GENERATED" == generated_0.0.0-ci_linux_amd64.tar.gz ]] || { echo "unexpected archives: $GENERATED" >&2; exit 1; }

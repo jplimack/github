@@ -31,11 +31,12 @@ For a chart set `artifact-type: helm`, `image: ghcr.io/owner/charts` and `chart-
 ## The order, and why
 
 1. **Guard**: refuse to run unless this run may sign ([attest](attest.md)), before anything is built.
-2. **Push to a staging tag** `sha-<commit>`. Nothing public yet except an untrusted staging tag.
-3. **Scan by digest** ([vuln-scan](vuln-scan.md)). A finding at `fail-on-severity` stops here: no promotion, no signature.
-4. **Promote** `1.2.3`, `1.2` and `1` (and `latest`) **by digest** with `oras tag`; a pre-release gets only its full tag ([tags](../scripts/oci-tags.sh)).
-5. **SBOM, build inputs, evidence**, then **attest** to GitHub and the public Sigstore log.
-6. **Verify** the result pinned to this workflow's path and commit, so a signing mistake fails the publish.
+2. **Setup** (optional): install Go from `go-version-file`, then run `setup-command`, for example `make proto-generate` when the image build needs generated code.
+3. **Push to a staging tag** `sha-<commit>`. Nothing public yet except an untrusted staging tag.
+4. **Scan by digest** ([vuln-scan](vuln-scan.md)). A finding at `fail-on-severity` stops here: no promotion, no signature.
+5. **Promote** `1.2.3`, `1.2` and `1` (and `latest`) **by digest** with `oras tag`; a pre-release gets only its full tag ([tags](../scripts/oci-tags.sh)).
+6. **SBOM, build inputs, evidence**, then **attest** to GitHub and the public Sigstore log.
+7. **Verify** the result pinned to this workflow's path and commit, so a signing mistake fails the publish.
 
 No build caches are used: a restored cache could weaken the build's integrity.
 
@@ -47,6 +48,8 @@ No build caches are used: a restored cache could weaken the build's integrity.
 | `image` | required | Repository without a tag; for helm the OCI base. |
 | `version` | empty | Semver to promote to; empty publishes only the staging tag. |
 | `latest` | `false` | Also promote `latest` (never for pre-releases). |
+| `setup-command` | empty | Run from the repository root before anything is built or pushed. See the [toolchain contract](toolchain-contract.md). |
+| `go-version-file` | empty | `go.mod` or `.go-version` path; when set, Go is installed from it (no cache) before `setup-command`. Empty installs no Go. |
 | `context`, `dockerfile`, `platforms`, `build-args` | `.`, `Dockerfile`, `linux/amd64,linux/arm64`, empty | Image builds. |
 | `chart-path` | empty | Helm chart directory. |
 | `files`, `oci-artifact-type` | empty, `application/vnd.unknown.artifact.v1` | oras pushes. |
@@ -58,4 +61,4 @@ Outputs: `digest`, `reference` (`repository@digest`), `tags`. Verify what it pub
 
 ## How it is tested
 
-`tests/oci-publish/tags.test.sh` (13 assertions) and `push.test.sh` (12, with fake `helm` and `oras`) cover the logic. [`test-oci-publish.yaml`](../.github/workflows/test-oci-publish.yaml) publishes a real image, chart and file artifact to `ghcr.io/<owner>/github-ci-*` on same-repository PRs and `main`, in test mode, and each run verifies its own attestations. Those throwaway packages accumulate tags named `0.0.0-ci.<run id>`; delete old ones from the package settings.
+`tests/oci-publish/tags.test.sh` (13 assertions) and `push.test.sh` (12, with fake `helm` and `oras`) cover the logic; `setup-command.test.sh` (10) checks that Go and the setup step run only when their inputs are set, in order after the guard and before the login and build, and that any failing part of the command fails the step. The image job sets `go-version-file` and a `setup-command` that writes the Go version to a file the fixture's Dockerfile copies, so the image only builds when both ran; the chart and file jobs set neither. [`test-oci-publish.yaml`](../.github/workflows/test-oci-publish.yaml) publishes a real image, chart and file artifact to `ghcr.io/<owner>/github-ci-*` on same-repository PRs and `main`, in test mode, and each run verifies its own attestations. Those throwaway packages accumulate tags named `0.0.0-ci.<run id>`; delete old ones from the package settings.

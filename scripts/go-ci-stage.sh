@@ -130,6 +130,10 @@ stage_e2e() {
 }
 
 stage_vuln() {
+  if [[ -n ${GO_CI_VULN_COMMAND:-} ]]; then
+    bash -c "${GO_CI_VULN_COMMAND}"
+    return
+  fi
   local -a args
   mapfile -t args < <(split "${GO_CI_GOVULNCHECK_ARGS:-}")
   go run "golang.org/x/vuln/cmd/govulncheck@${GO_CI_GOVULNCHECK_VERSION:?}" "${args[@]+"${args[@]}"}" ./...

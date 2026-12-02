@@ -1,0 +1,19 @@
+name: Test codeql
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  two-languages:
+    name: one analysis per language, and the scan of this repository
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: ./.github/workflows/codeql.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      languages: actions, go, javascript-typescript, rust

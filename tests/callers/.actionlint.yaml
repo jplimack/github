@@ -1,0 +1,9 @@
+# Only the caller side of the copied jobs is excused: these jobs read needs, inputs and matrix values of the
+# real repository's other jobs, which are not here. Every interface check (unknown input, missing required
+# input, wrong type, unknown secret) still applies.
+paths:
+  tests/callers/*.yaml:
+    ignore:
+      - 'property "[^"]+" is not defined in object type \{\}'
+      # actionlint reads the string "false" or "true" given to a string input as a boolean.
+      - 'input "floating-tags" is typed as string by reusable workflow'

@@ -63,6 +63,7 @@ jobs:
 | Toolchain contract (shared stage and input names) | [docs/toolchain-contract.md](docs/toolchain-contract.md) |
 | Runners and the `runs-on` input | [docs/runners.md](docs/runners.md) |
 | Repository CI and the `ci-gate` check | [docs/repo-ci.md](docs/repo-ci.md) |
+| Caller canary: real callers' inputs checked against the workflows | [docs/caller-canary.md](docs/caller-canary.md) |
 | Testing every workflow and action | [docs/testing.md](docs/testing.md) |
 | Dependency updates | [docs/dependency-updates.md](docs/dependency-updates.md) |
 | Verifying attestations | [docs/verifying.md](docs/verifying.md) |

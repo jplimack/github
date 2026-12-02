@@ -56,6 +56,7 @@ On `main`: require a pull request, require the `ci-gate` status check, block for
 | Command | Fails when |
 |---|---|
 | `make check-tests` | a workflow or action lacks `tests/<name>/` or `test-<name>.yaml`, no CI workflow (`ci.yaml` or a `ci-*.yaml` shard) calls it, or no job reads an area |
+| `make check-callers` | a real caller's `with:` block no longer matches a reusable workflow's inputs ([caller canary](caller-canary.md)) |
 | `make check-workflow-budget` | a CI workflow references more than 40 unique reusable workflows, nested calls included |
 | `make check-policy` | a workflow has no top-level `permissions:`, a third-party `uses:` is not SHA-pinned with a `# vX` comment, or a reusable workflow hardcodes `runs-on` |
 | `make check-docs` | a workflow or action has no `docs/<name>.md` or README entry |

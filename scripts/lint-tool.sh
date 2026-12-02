@@ -2,7 +2,8 @@
 # The linter table of the lint workflow: which image tool, entrypoint and arguments each linter uses.
 #   lint-tool.sh plan <comma list>                      JSON array of the selected linters
 #   lint-tool.sh meta <linter>                          tool, entrypoint, takes-files, findings-exit (tab separated)
-#   lint-tool.sh args <linter> <workdir> [history range] arguments before the files, one per line
+#   lint-tool.sh args <linter> <workdir> [range]        arguments before the files, one per line; a commit range
+#                                                       makes gitleaks scan those commits (git) instead of the tree (dir)
 # A linter's config path comes from the environment variable LINT_CONFIG_<LINTER> (dashes become underscores).
 set -euo pipefail
 
@@ -64,7 +65,7 @@ config_for() { # linter
 
 cmd_args() {
   [[ $# -ge 2 ]] || { usage; return 2; }
-  local linter=$1 workdir=$2 history=${3:-false} range=${4:-} config f
+  local linter=$1 workdir=$2 range=${3:-} config f
   is_known "${linter}" || die "unknown linter '${linter}'"
   config=$(config_for "${linter}")
   case ${linter} in
@@ -91,10 +92,10 @@ cmd_args() {
       ;;
     markdownlint) [[ -z ${config} ]] || { emit --config; emit "./${config}"; } ;;
     gitleaks)
-      if [[ ${history} == true ]]; then emit git; else emit dir; fi
+      if [[ -n ${range} ]]; then emit git; else emit dir; fi
       emit --no-banner; emit --no-color; emit --redact; emit --verbose
       [[ -z ${config} ]] || { emit --config; emit "./${config}"; }
-      [[ ${history} != true || -z ${range} ]] || emit "--log-opts=${range}"
+      [[ -z ${range} ]] || emit "--log-opts=${range}"
       emit .
       ;;
     editorconfig-checker)

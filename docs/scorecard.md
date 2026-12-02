@@ -35,14 +35,13 @@ Badge, once a run has published:
 
 | Name | Kind | Default | Meaning |
 |---|---|---|---|
-| `runs-on` | input | `ubuntu-latest` | Accepted for consistency with the other workflows and **ignored**: see below. |
 | `publish-results` | input | `true` | Publish to the Scorecard API. Only push, schedule and `branch_protection_rule` runs on the default branch can publish; pass `false` elsewhere. |
 
 Permissions the caller's job must grant: `contents: read`, `security-events: write`, `id-token: write`, `actions: read`. The workflow itself holds only `contents: read` at the top level and elevates in its single job.
 
 ## Runner
 
-Do not pass a Ubicloud label. The Scorecard API rejects results unless the job runs on a GitHub-hosted Ubuntu runner, and it reads the label from the workflow file as text, so the job hardcodes `ubuntu-latest` instead of `${{ inputs.runs-on }}`. This is the one workflow `make check-policy` lets hardcode a runner (`LITERAL_RUNNER_WORKFLOWS` in [`scripts/check-policy.sh`](../scripts/check-policy.sh)).
+There is no `runs-on` input: the runner is fixed at `ubuntu-latest`. The Scorecard API rejects results unless the job runs on a GitHub-hosted Ubuntu runner, and it reads the label from the workflow file as text, so an expression such as `${{ inputs.runs-on }}` would fail verification. Do not look for a Ubicloud option. This is the one workflow `make check-policy` lets hardcode a runner (`LITERAL_RUNNER_WORKFLOWS` in [`scripts/check-policy.sh`](../scripts/check-policy.sh)).
 
 ## What the API verifies
 

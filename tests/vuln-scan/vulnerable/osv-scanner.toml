@@ -1,0 +1,27 @@
+# This fixture is deliberately vulnerable: the vuln-scan tests need a lockfile with findings.
+# OSV-Scanner (and OpenSSF Scorecard's Vulnerabilities check, which uses it) skips exactly the
+# advisories lodash 4.17.11 triggers, and nothing else, so a new advisory in any other
+# dependency of this repository is still reported.
+[[IgnoredVulns]]
+id = "GHSA-jf85-cpcp-j695"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"
+
+[[IgnoredVulns]]
+id = "GHSA-p6mc-m468-83gw"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"
+
+[[IgnoredVulns]]
+id = "GHSA-35jh-r3h4-6jhm"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"
+
+[[IgnoredVulns]]
+id = "GHSA-29mw-wpgm-hmr9"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"
+
+[[IgnoredVulns]]
+id = "GHSA-xxjr-mmjv-4gpg"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"
+
+[[IgnoredVulns]]
+id = "GHSA-r5fr-rjxr-66jc"
+reason = "intentional test fixture for vuln-scan (lodash 4.17.11)"

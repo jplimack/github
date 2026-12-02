@@ -22,6 +22,6 @@ jobs:
       runs-on: ubicloud-standard-2
       preset: simple
       floating-tags: ${{ 'true' }}
-      app-client-id: ${{ vars.APP_CLIENT_ID }}
+      app-client-id: ${{ vars.ORG_RELEASE_PLEASE_CLIENT_ID }}
     secrets:
-      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      app-private-key: ${{ secrets.ORG_RELEASE_PLEASE_PRIVATE_KEY }}

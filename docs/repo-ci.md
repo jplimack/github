@@ -8,7 +8,7 @@ GitHub refuses to start a workflow run that references more than 50 reusable wor
 
 | Workflow | Runs | Reusable workflows referenced |
 |---|---|---|
-| [`ci.yaml`](../.github/workflows/ci.yaml) | lint, actionlint, `make check`, `make test`, conventional commits, the Renovate config, the CodeQL scan (`test-codeql`, which is also the test of [`codeql`](codeql.md)), tests of the repo-hygiene workflows (actionlint, conventional-commits, release-please, pr-labeler, pr-size, pr-comment, api-budget, wait-for-checks, helm-lint, lint), and `ci-gate` | 20 |
+| [`ci.yaml`](../.github/workflows/ci.yaml) | lint, actionlint, `make check`, `make test`, conventional commits, the Renovate config, the test of [`codeql`](codeql.md) (only when it changes), tests of the repo-hygiene workflows (actionlint, conventional-commits, release-please, pr-labeler, pr-size, pr-comment, api-budget, wait-for-checks, helm-lint, lint), and `ci-gate` | 20 |
 | [`ci-go.yaml`](../.github/workflows/ci-go.yaml) | tests of go-ci, go-release, go-module-provenance | 6 |
 | [`ci-node.yaml`](../.github/workflows/ci-node.yaml) | tests of node-ci, node-setup, node-release | 5 |
 | [`ci-rust.yaml`](../.github/workflows/ci-rust.yaml) | tests of rust-ci, rust-setup, rust-release | 5 |

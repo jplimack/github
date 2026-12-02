@@ -53,6 +53,12 @@ on:
       tag-name:
         description: Tag of the release that was published, empty when none.
         value: ${{ jobs.release.outputs.tag-name }}
+      releases-created:
+        description: "true when this run published a release of any package. In a monorepo with no root package, release-created stays false; use this one."
+        value: ${{ jobs.release.outputs.releases-created }}
+      paths-released:
+        description: JSON list of the package paths released by this run, for example ["packages/a"]; [] when none.
+        value: ${{ jobs.release.outputs.paths-released }}
 
 permissions:
   contents: read
@@ -122,6 +128,8 @@ jobs:
     outputs:
       release-created: ${{ steps.release.outputs.release_created }}
       tag-name: ${{ steps.release.outputs.tag_name }}
+      releases-created: ${{ steps.release.outputs.releases_created }}
+      paths-released: ${{ steps.release.outputs.paths_released }}
     steps:
       - name: Warn when the App is only half configured
         if: inputs.app-client-id != '' && env.HAS_APP_KEY != 'true'

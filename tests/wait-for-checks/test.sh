@@ -37,6 +37,13 @@ INPUT=$(arr "$(node a COMPLETED SKIPPED 1 5)" "$(node b COMPLETED NEUTRAL 2 5)")
 assert_eq "skipped and neutral are ok" success "$(result)"
 INPUT=$(arr "$(node a COMPLETED FAILURE 1 5)" "$(node b COMPLETED SUCCESS 2 5)")
 assert_eq "an excluded failure is ignored" success "$(result --exclude a)"
+INPUT=$(arr "$(node a COMPLETED FAILURE 1 5)" "$(node b COMPLETED SUCCESS 2 5)")
+assert_eq "include ignores checks that do not match" success "$(result --include b)"
+assert_eq "include with a failing match fails" failure "$(result --include a)"
+INPUT=$(arr "$(node 'Test x / one' COMPLETED SUCCESS 1 5)" "$(node 'Test x / two' COMPLETED FAILURE 2 5)" "$(node other IN_PROGRESS null 3 5)")
+assert_eq "include takes a glob" success "$(result --include 'Test x / one')"
+assert_eq "exclude is applied after include" success "$(result --include 'Test x*' --exclude 'Test x / two')"
+assert_eq "an include that matches nothing is pending, not a pass, with min-checks" pending "$(result --include 'nothing*' --min-checks 1)"
 INPUT=$(arr "$(node 'Test x / one' COMPLETED FAILURE 1 5)" "$(node 'Test x / two' COMPLETED FAILURE 2 5)" "$(node ok COMPLETED SUCCESS 3 5)")
 assert_eq "a glob excludes several checks" success "$(result --exclude 'Test x*')"
 INPUT=$(arr "$(node 'a.b' COMPLETED FAILURE 1 5)" "$(node ok COMPLETED SUCCESS 2 5)")

@@ -3,7 +3,7 @@
 # One GraphQL call per poll (more only when there are over 100 checks); the interval backs off from
 # MIN_INTERVAL to MAX_INTERVAL seconds. Exit codes: 0 success, 1 a check failed, 3 timed out,
 # 4 (evaluate mode) still pending.
-#   env: REPO owner/name, SHA, GH_TOKEN, MODE poll|evaluate (poll), EXCLUDE and EXPECT (globs, one per line),
+#   env: REPO owner/name, SHA, GH_TOKEN, MODE poll|evaluate (poll), INCLUDE, EXCLUDE and EXPECT (globs, one per line),
 #        TIMEOUT seconds (1800), SETTLE seconds of unbroken success before passing (20), MIN_CHECKS (1),
 #        MIN_INTERVAL (10), MAX_INTERVAL (60), OWN_RUN run id to leave out (0), GH_BIN (gh), GITHUB_OUTPUT
 set -euo pipefail
@@ -36,6 +36,7 @@ fetch_nodes() {
 evaluate() {
   local -a args=(--own-run "${OWN_RUN:-0}" --min-checks "${MIN_CHECKS:-1}")
   local glob
+  while IFS= read -r glob; do [[ -z ${glob} ]] || args+=(--include "${glob}"); done <<<"${INCLUDE:-}"
   while IFS= read -r glob; do [[ -z ${glob} ]] || args+=(--exclude "${glob}"); done <<<"${EXCLUDE:-}"
   while IFS= read -r glob; do [[ -z ${glob} ]] || args+=(--expect "${glob}"); done <<<"${EXPECT:-}"
   "${EVALUATE}" "${args[@]}"

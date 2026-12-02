@@ -118,7 +118,7 @@ When the fuzz stage fails, any inputs Go wrote under `testdata/fuzz` are uploade
 
 - **Lint**: `golangci-lint` using your `.golangci.yml` if present.
 - **Test**: `go test -race -covermode=atomic -coverprofile=coverage.out`, prints total coverage, fails below `coverage-min`.
-- **Fuzz**: `go test -fuzz` once per `Fuzz*` target for `fuzz-time`. The Go fuzz cache is restored and saved with `actions/cache`, so the corpus grows across runs.
+- **Fuzz**: `go test -fuzz` once per `Fuzz*` target for `fuzz-time`. The Go fuzz cache is restored with the newest entry for the same `go.sum` and saved under a key made from the corpus content (`corpus-digest` in `go-ci-stage.sh`), so the corpus grows across runs and a run that finds nothing new writes no cache entry.
 - **Integration**: your command, or the tagged test run.
 - **E2E**: `e2e-setup`, then `e2e`.
 - **Vulnerability check**: `govulncheck ./...`.

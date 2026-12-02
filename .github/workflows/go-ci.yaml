@@ -313,10 +313,11 @@ jobs:
       - name: Find the fuzz corpus cache
         id: corpus
         run: echo "dir=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.corpus.outputs.dir }}
-          key: go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-${{ github.run_id }}
+          key: go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-restore
           restore-keys: |
             go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-
       - name: Fuzz
@@ -325,6 +326,19 @@ jobs:
           GO_CI_FUZZ_PACKAGES: ${{ inputs.fuzz-packages }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" fuzz
+      # The corpus is saved under a key made from its own content, so a run that found nothing new
+      # saves nothing instead of writing a fresh multi-megabyte entry every night.
+      - name: Hash the fuzz corpus
+        id: digest
+        env:
+          GO_CI_FUZZ_CORPUS_DIR: ${{ steps.corpus.outputs.dir }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: echo "digest=$(bash "$STAGE_SCRIPT" corpus-digest)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.digest.outputs.digest != 'empty' && steps.restore.outputs.cache-matched-key != format('go-fuzz-{0}-{1}-{2}', runner.os, hashFiles(format('{0}/go.sum', inputs.working-directory)), steps.digest.outputs.digest)
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: go-fuzz-${{ runner.os }}-${{ hashFiles(format('{0}/go.sum', inputs.working-directory)) }}-${{ steps.digest.outputs.digest }}
       # A failing input is written under testdata/fuzz. Commit it and it runs as a
       # regression case in every ordinary go test.
       - name: Upload the failing fuzz inputs

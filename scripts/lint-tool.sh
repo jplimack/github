@@ -63,6 +63,28 @@ config_for() { # linter
   printf '%s' "${!var:-}"
 }
 
+# gitleaks_config <workdir> <config> writes a gitleaks config that extends the caller's own (or the defaults) and
+# allowlists the .jp directory, and prints its path relative to workdir. The lint workflow checks this repository
+# out into .jp inside the caller's workspace, and gitleaks scans the whole directory: without this it reports the
+# leaks planted in this repository's own test fixtures as the caller's.
+gitleaks_config() {
+  local workdir=$1 config=$2 file="${1}/.jp/gitleaks-lint.toml"
+  {
+    echo "# Written by the lint workflow: the caller config plus the shared workflows' own checkout."
+    echo '[extend]'
+    if [[ -n ${config} ]]; then
+      printf 'path = "/work/%s"\n' "${config}"
+    else
+      echo 'useDefault = true'
+    fi
+    echo
+    echo '[allowlist]'
+    echo 'description = "the checkout of tx0tx/github that holds the lint workflow and its fixtures"'
+    echo "paths = ['''(^|/)\\.jp/''']"
+  } >"${file}"
+  printf '.jp/gitleaks-lint.toml'
+}
+
 cmd_args() {
   [[ $# -ge 2 ]] || { usage; return 2; }
   local linter=$1 workdir=$2 range=${3:-} config f
@@ -94,7 +116,11 @@ cmd_args() {
     gitleaks)
       if [[ -n ${range} ]]; then emit git; else emit dir; fi
       emit --no-banner; emit --no-color; emit --redact; emit --verbose
-      [[ -z ${config} ]] || { emit --config; emit "./${config}"; }
+      if [[ -d ${workdir}/.jp ]]; then
+        emit --config; emit "./$(gitleaks_config "${workdir}" "${config}")"
+      elif [[ -n ${config} ]]; then
+        emit --config; emit "./${config}"
+      fi
       [[ -z ${range} ]] || emit "--log-opts=${range}"
       emit .
       ;;

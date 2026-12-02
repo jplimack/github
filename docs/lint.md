@@ -40,6 +40,10 @@ jobs:
 
 A `plan` job turns `linters` into a matrix. Each linter job picks its image, entrypoint and arguments from [`scripts/lint-tool.sh`](../scripts/lint-tool.sh) and its files from [`scripts/lint-files.sh`](../scripts/lint-files.sh), then runs [`run-tool`](run-tool.md). A linter with no matching files is skipped. A tool that exits with its findings code is a finding; any other failure (image pull, crash) fails the job, so infrastructure problems are never reported as findings. A `verdict` job collects the results.
 
+## gitleaks and the `.jp` checkout
+
+The workflow checks this repository out into `.jp` inside the caller's workspace, and `gitleaks dir` scans the whole directory. That checkout holds a leak planted in the test fixtures, so the workflow passes gitleaks a generated config (`.jp/gitleaks-lint.toml`) that extends the caller's own `gitleaks` config, or the defaults when there is none, and allowlists `(^|/)\.jp/`. A caller never needs an allowlist of its own for it. [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs the scan on a clean workspace with a `.jp` checkout (a control without the config finds the leak, the real arguments find nothing) and keeps the fixture failing its own scan.
+
 ## How it is tested
 
 `tests/lint/test.sh` covers the linter table and file selection. [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs every linter on a clean fixture and must pass, and runs shellcheck on a broken fixture with `fail-on-findings: false`, asserting the findings are reported.

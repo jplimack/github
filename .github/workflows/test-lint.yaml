@@ -19,6 +19,59 @@ jobs:
       linters: ${{ matrix.linter }}
       working-directory: tests/lint/${{ matrix.linter }}/clean
 
+  own-checkout:
+    name: gitleaks does not scan the shared workflows' own checkout
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      # The workspace of a caller with a clean tree: one harmless file, plus the checkout of this
+      # repository at .jp that lint.yaml makes. That checkout holds the leak planted in the fixtures.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .jp
+          persist-credentials: false
+      - run: echo hello > ok.txt
+      - name: Arguments as lint.yaml builds them
+        run: |
+          .jp/scripts/lint-tool.sh args gitleaks . "" > "$RUNNER_TEMP/with-fix.txt"
+          printf '%s\n' dir --no-banner --no-color --redact . > "$RUNNER_TEMP/without-fix.txt"
+      - id: control
+        name: Control, the plain scan finds the fixture leak
+        continue-on-error: true
+        uses: ./.jp/.github/actions/run-tool
+        with:
+          tool: gitleaks
+          args-file: ${{ runner.temp }}/without-fix.txt
+      - id: scan
+        name: The scan lint.yaml runs finds nothing
+        uses: ./.jp/.github/actions/run-tool
+        with:
+          tool: gitleaks
+          args-file: ${{ runner.temp }}/with-fix.txt
+      - name: The control really did find the leak
+        env:
+          OUTCOME: ${{ steps.control.outcome }}
+        run: '[[ "$OUTCOME" == failure ]] || { echo "the control scan should have failed, outcome was $OUTCOME" >&2; exit 1; }'
+
+  broken-gitleaks:
+    name: the gitleaks fixture still fails its own scan
+    uses: ./.github/workflows/lint.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      linters: gitleaks
+      working-directory: tests/lint/gitleaks/broken
+      fail-on-findings: false
+
+  broken-gitleaks-found:
+    name: the fixture leak is reported
+    needs: broken-gitleaks
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - env:
+          HAS: ${{ needs.broken-gitleaks.outputs.has-findings }}
+        run: '[[ "$HAS" == true ]] || { echo "expected findings from the gitleaks fixture, got has-findings=$HAS" >&2; exit 1; }'
+
   broken:
     name: broken shellcheck fixture
     uses: ./.github/workflows/lint.yaml

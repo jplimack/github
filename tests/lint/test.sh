@@ -47,6 +47,16 @@ assert_eq "an empty range is a tree scan, as the workflow passes it outside pull
 # shellcheck disable=SC2016 # the needle is workflow text, not a shell expansionassert_contains "lint.yaml passes the range as the third argument of args" "$(cat "${HERE}/../../.github/workflows/lint.yaml")" 'lint-tool.sh args "$LINTER" "$WORKDIR" "$range"'
 
 
+echo "gitleaks in a workspace that holds the .jp checkout"
+JPDIR="${TMP}/jp"
+mkdir -p "${JPDIR}/.jp"
+assert_eq "a .jp directory makes gitleaks use a generated config" "dir --no-banner --no-color --redact --verbose --config ./.jp/gitleaks-lint.toml . " "$(args gitleaks "${JPDIR}")"
+assert_contains "it extends the gitleaks defaults" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" 'useDefault = true'
+assert_contains "and allowlists .jp" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" "paths = ['''(^|/)\\.jp/''']"
+LINT_CONFIG_GITLEAKS=g.toml args gitleaks "${JPDIR}" >/dev/null
+assert_contains "the caller's own config is extended, not replaced" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" 'path = "/work/g.toml"'
+assert_eq "without .jp the caller's config is passed as before" "dir --no-banner --no-color --redact --verbose --config ./g.toml . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks "${TMP}")"
+
 echo "files"
 REPO="${TMP}/repo"
 mkdir -p "${REPO}/sub" "${REPO}/docs"

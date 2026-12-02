@@ -53,6 +53,31 @@ jobs:
           OUTCOME: ${{ steps.control.outcome }}
         run: '[[ "$OUTCOME" == failure ]] || { echo "the control scan should have failed, outcome was $OUTCOME" >&2; exit 1; }'
 
+  nested-jp:
+    name: a leak in the caller's own nested .jp is still found
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .jp
+          persist-credentials: false
+      - name: A caller whose own tree has a leak under sub/.jp
+        run: |
+          mkdir -p sub/.jp
+          cp .jp/tests/lint/gitleaks/broken/leak.txt sub/.jp/x.txt
+          .jp/scripts/lint-tool.sh args gitleaks . "" > "$RUNNER_TEMP/args.txt"
+      - id: scan
+        continue-on-error: true
+        uses: ./.jp/.github/actions/run-tool
+        with:
+          tool: gitleaks
+          args-file: ${{ runner.temp }}/args.txt
+      - name: The scan found it
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+        run: '[[ "$OUTCOME" == failure ]] || { echo "the nested .jp leak was hidden, outcome was $OUTCOME" >&2; exit 1; }'
+
   broken-gitleaks:
     name: the gitleaks fixture still fails its own scan
     uses: ./.github/workflows/lint.yaml

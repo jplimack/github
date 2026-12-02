@@ -52,7 +52,7 @@ JPDIR="${TMP}/jp"
 mkdir -p "${JPDIR}/.jp"
 assert_eq "a .jp directory makes gitleaks use a generated config" "dir --no-banner --no-color --redact --verbose --config ./.jp/gitleaks-lint.toml . " "$(args gitleaks "${JPDIR}")"
 assert_contains "it extends the gitleaks defaults" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" 'useDefault = true'
-assert_contains "and allowlists .jp" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" "paths = ['''(^|/)\\.jp/''']"
+assert_contains "and allowlists .jp at the workspace root only" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" "paths = ['''^\\.jp/''']"
 LINT_CONFIG_GITLEAKS=g.toml args gitleaks "${JPDIR}" >/dev/null
 assert_contains "the caller's own config is extended, not replaced" "$(cat "${JPDIR}/.jp/gitleaks-lint.toml")" 'path = "/work/g.toml"'
 assert_eq "without .jp the caller's config is passed as before" "dir --no-banner --no-color --redact --verbose --config ./g.toml . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks "${TMP}")"

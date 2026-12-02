@@ -3,7 +3,7 @@ description: >-
   The single required check of a workflow. Passes when every job in `needs` succeeded or was skipped, and fails on a failed or cancelled job. Put it in a job named ci-gate with `if: always()` and `needs:` listing every job, so the ruleset's required check keeps matching (a reusable-workflow call would be reported as `ci-gate / <job>` instead).
 inputs:
   needs:
-    description: The needs context of the calling job, as JSON. Pass ${{ toJSON(needs) }}.
+    description: The needs context of the calling job, as JSON. Pass the toJSON of needs.
     required: true
   detector:
     description: Name of a change-detection job that must also have succeeded, because jobs it skipped are counted as passing. Empty means none.

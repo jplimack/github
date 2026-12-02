@@ -1,5 +1,10 @@
 # tx0tx/github
 
+[![CI](https://github.com/tx0tx/github/actions/workflows/ci.yaml/badge.svg)](https://github.com/tx0tx/github/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/tx0tx/github?filter=v*&sort=semver)](https://github.com/tx0tx/github/releases)
+[![License](https://img.shields.io/github/license/tx0tx/github)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tx0tx/github/badge)](https://scorecard.dev/viewer/?uri=github.com/tx0tx/github)
+
 Reusable GitHub Actions workflows and composite actions. Call them from any repository and stay on a release train such as `@v1`: no hashes to bump.
 
 ```yaml

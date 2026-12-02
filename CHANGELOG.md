@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.10.0](https://github.com/tx0tx/github/compare/v2.9.0...v2.10.0) (2026-12-02)
+
+
+### Features
+
+* add include to wait-for-checks and make its test wait for a fixture sibling only ([cf13871](https://github.com/tx0tx/github/commit/cf138712e1ad6131749cefd4e3a18317d55dbdb3))
+
+
+### Bug Fixes
+
+* allowlist only the workspace-root .jp, so a caller's nested .jp is still scanned ([3009ff2](https://github.com/tx0tx/github/commit/3009ff2b6cde2d01886e8990cabadfe717b0c519))
+* keep lint's gitleaks scan out of the shared workflows' own .jp checkout ([a0ec804](https://github.com/tx0tx/github/commit/a0ec80438e6db411f1a3c20e3438d50ed67d88f4))
+
 ## [2.9.0](https://github.com/tx0tx/github/compare/v2.8.0...v2.9.0) (2026-12-02)
 
 

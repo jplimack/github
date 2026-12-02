@@ -66,6 +66,11 @@ assert_contains 'postgres readiness is checked over TCP' "$(cat "${FAKE_DOCKER_L
 assert_status 'postgres without an image fails' 1 env -u GO_CI_POSTGRES_IMAGE PATH="${FAKE_BIN}:${PATH}" "${STAGE}" postgres
 rm -rf "${FAKE_BIN}"
 
+assert_status 'vuln-command replaces govulncheck and passes' 0 env GO_CI_VULN_COMMAND='echo checked' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"
+assert_contains 'vuln-command output is shown' "${OUT}" 'checked'
+assert_status 'a failing vuln-command fails the stage with its own exit code' 3 env GO_CI_VULN_COMMAND='exit 3' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"
+assert_status 'vuln-command runs in the module directory' 0 env GO_CI_VULN_COMMAND='test -f go.mod' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"
+
 assert_status 'unknown stage is rejected' 1 "${STAGE}" nonsense
 
 echo "pretty test output"

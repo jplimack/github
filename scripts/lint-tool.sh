@@ -64,7 +64,7 @@ config_for() { # linter
 }
 
 # gitleaks_config <workdir> <config> writes a gitleaks config that extends the caller's own (or the defaults) and
-# allowlists the .jp directory, and prints its path relative to workdir. The lint workflow checks this repository
+# allowlists the .jp directory at the workspace root (a nested .jp of the caller's own is still scanned), and prints its path relative to workdir. The lint workflow checks this repository
 # out into .jp inside the caller's workspace, and gitleaks scans the whole directory: without this it reports the
 # leaks planted in this repository's own test fixtures as the caller's.
 gitleaks_config() {
@@ -80,7 +80,7 @@ gitleaks_config() {
     echo
     echo '[allowlist]'
     echo 'description = "the checkout of tx0tx/github that holds the lint workflow and its fixtures"'
-    echo "paths = ['''(^|/)\\.jp/''']"
+    echo "paths = ['''^\\.jp/''']"
   } >"${file}"
   printf '.jp/gitleaks-lint.toml'
 }

@@ -42,7 +42,7 @@ A `plan` job turns `linters` into a matrix. Each linter job picks its image, ent
 
 ## gitleaks and the `.jp` checkout
 
-The workflow checks this repository out into `.jp` inside the caller's workspace, and `gitleaks dir` scans the whole directory. That checkout holds a leak planted in the test fixtures, so the workflow passes gitleaks a generated config (`.jp/gitleaks-lint.toml`) that extends the caller's own `gitleaks` config, or the defaults when there is none, and allowlists `(^|/)\.jp/`. A caller never needs an allowlist of its own for it. [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs the scan on a clean workspace with a `.jp` checkout (a control without the config finds the leak, the real arguments find nothing) and keeps the fixture failing its own scan.
+The workflow checks this repository out into `.jp` inside the caller's workspace, and `gitleaks dir` scans the whole directory. That checkout holds a leak planted in the test fixtures, so the workflow passes gitleaks a generated config (`.jp/gitleaks-lint.toml`) that extends the caller's own `gitleaks` config, or the defaults when there is none, and allowlists `^\.jp/`, the root of the workspace only: a `.jp` directory of the caller's own further down the tree is still scanned. A caller never needs an allowlist of its own for it. [`test-lint.yaml`](../.github/workflows/test-lint.yaml) runs the scan on a clean workspace with a `.jp` checkout (a control without the config finds the leak, the real arguments find nothing) and keeps the fixture failing its own scan.
 
 ## How it is tested
 

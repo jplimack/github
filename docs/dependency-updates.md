@@ -22,3 +22,19 @@
 
 This repository extends the same preset (`local>tx0tx/github`) and adds the managers above. Callers that still extend `github>tx0tx/github:renovate#v2` keep working, because that file extends the preset (read from the default branch), but they should move to `github>tx0tx/github#v2`.
 
+## The Go preset
+
+[`go.json`](../go.json) is a second preset for Go repositories, so they extend it instead of copying it:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>tx0tx/github#v2", "github>tx0tx/github:go#v2"]
+}
+```
+
+- `postUpdateOptions: ["gomodTidy"]` runs `go mod tidy` after every Go module update, so the PR's `go.sum` is complete.
+- A regex manager for **Makefiles** (`Makefile`, `*.mk`): a `# renovate: datasource=<ds> depName=<name>` comment on the line above a `NAME ?= value` (or `:=`, `=`) assignment, for example `# renovate: datasource=github-releases depName=golangci/golangci-lint` above `GOLANGCI_LINT_VERSION ?= v2.15.0`.
+- A regex manager for **workflows** that pass `golangci-lint-version` or `govulncheck-version` to [go-ci](go-ci.md): `golangci-lint-version: v2.15.0 # renovate: datasource=github-releases depName=golangci/golangci-lint`.
+
+`tests/renovate/go-preset.test.sh` checks both expressions against lines like these, and `make validate-renovate` validates the file with the pinned Renovate.

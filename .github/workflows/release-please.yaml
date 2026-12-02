@@ -134,8 +134,21 @@ jobs:
       - name: Warn when the App is only half configured
         if: inputs.app-client-id != '' && env.HAS_APP_KEY != 'true'
         run: echo "::warning::app-client-id is set but the app-private-key secret is empty, so this run uses the workflow's own token and the release PR will get no CI"
+      # Minting the App token flakes now and then (one network error in slacker, one in styles), and a
+      # failed mint must not fall back to the workflow token, whose release PRs get no CI. So the first
+      # attempt may fail, a second one follows after a pause, and only the second one can fail the job.
       - id: app-token
         if: inputs.app-client-id != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+      - name: Wait before retrying the App token
+        if: steps.app-token.outcome == 'failure'
+        run: sleep 15
+      - id: app-token-retry
+        if: steps.app-token.outcome == 'failure'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ inputs.app-client-id }}
@@ -143,7 +156,7 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          token: ${{ steps.app-token.outputs.token || secrets.github-token || github.token }}
+          token: ${{ steps.app-token.outputs.token || steps.app-token-retry.outputs.token || secrets.github-token || github.token }}
           config-file: ${{ inputs.config-file }}
           manifest-file: ${{ inputs.manifest-file }}
       - name: Check out the repository with every tag
@@ -151,7 +164,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token || secrets.github-token || github.token }}
+          token: ${{ steps.app-token.outputs.token || steps.app-token-retry.outputs.token || secrets.github-token || github.token }}
       - name: Check out the scripts at this workflow's own commit
         if: steps.release.outputs.release_created == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

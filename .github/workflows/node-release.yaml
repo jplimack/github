@@ -19,18 +19,30 @@ on:
         description: Node version. Empty reads .nvmrc, .node-version or package.json engines.node.
         type: string
         default: ''
+      pack-command:
+        description: 'Shell command, run in working-directory after dependencies are installed, that builds and packs every package to release, for example "make pack" for a pnpm workspace. It must leave the tarballs in tarball-dir. Empty runs npm pack for the package in working-directory.'
+        type: string
+        default: ''
+      tarball-dir:
+        description: Directory, relative to working-directory, where pack-command leaves its *.tgz files. Only the tarballs there are signed and published, byte for byte.
+        type: string
+        default: dist
       publish:
-        description: Publish the package to the npm registry with provenance after it has been signed and verified.
+        description: Publish every tarball to the registry after it has been signed and verified, with the same bytes that were signed.
         type: boolean
         default: false
       registry:
-        description: npm registry URL, used with publish.
+        description: npm registry URL, used with publish. https://npm.pkg.github.com publishes to GitHub Packages (pass the job's GITHUB_TOKEN as npm-token, grant packages write, and set provenance false and access empty).
         type: string
         default: https://registry.npmjs.org
       access:
-        description: public or restricted, used with publish.
+        description: public or restricted, used with publish. Empty leaves it out, as GitHub Packages requires.
         type: string
         default: public
+      provenance:
+        description: Ask npm for its own provenance when publishing. GitHub Packages rejects it; the attestations made here still cover the tarballs.
+        type: boolean
+        default: true
       tag:
         description: Release tag to attach the tarball to. Needed only with upload.
         type: string
@@ -57,8 +69,11 @@ on:
         required: false
     outputs:
       tarball:
-        description: Name of the package tarball that was signed.
+        description: Name of the first package tarball that was signed.
         value: ${{ jobs.release.outputs.tarball }}
+      tarballs:
+        description: JSON array with the name of every tarball that was signed.
+        value: ${{ jobs.release.outputs.tarballs }}
 
 permissions:
   contents: read
@@ -86,9 +101,12 @@ jobs:
           cache: 'false'
       - name: Pack the package
         working-directory: ${{ inputs.working-directory }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/dist"
-          npm pack --pack-destination "$RUNNER_TEMP/dist"
+        env:
+          OUT_DIR: ${{ runner.temp }}/dist
+          PACK_COMMAND: ${{ inputs.pack-command }}
+          TARBALL_DIR: ${{ inputs.tarball-dir }}
+          PACK_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-release-pack.sh
+        run: bash "$PACK_SCRIPT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-npm
@@ -108,8 +126,10 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
+      packages: write
     outputs:
       tarball: ${{ steps.list.outputs.tarball }}
+      tarballs: ${{ steps.list.outputs.tarballs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,7 +145,10 @@ jobs:
           name: dist-npm
           path: dist
       - id: list
-        run: echo "tarball=$(find dist -maxdepth 1 -name '*.tgz' -exec basename {} \; | head -1)" >> "$GITHUB_OUTPUT"
+        run: |
+          names=$(find dist -maxdepth 1 -name '*.tgz' -exec basename {} \; | sort)
+          echo "tarball=$(head -1 <<<"$names")" >> "$GITHUB_OUTPUT"
+          echo "tarballs=$(jq -Rsc 'split("\n") | map(select(. != ""))' <<<"$names")" >> "$GITHUB_OUTPUT"
       - uses: ./.jp/.github/actions/release-artifacts
         with:
           dist: dist
@@ -137,18 +160,13 @@ jobs:
           fail-on-severity: ${{ inputs.fail-on-severity }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}
-      - name: Publish to npm with provenance
+      - name: Publish the signed tarballs
         if: inputs.publish
         env:
-          TARBALL: ${{ steps.list.outputs.tarball }}
+          DIST: dist
           REGISTRY: ${{ inputs.registry }}
           ACCESS: ${{ inputs.access }}
+          PROVENANCE: ${{ inputs.provenance }}
           NODE_AUTH_TOKEN: ${{ secrets.npm-token }}
-        run: |
-          npmrc="$RUNNER_TEMP/publish.npmrc"
-          : > "$npmrc"
-          if [[ -n "$NODE_AUTH_TOKEN" ]]; then
-            # shellcheck disable=SC2016 # npm expands ${NODE_AUTH_TOKEN} itself, so it must stay literal here
-            printf '//%s/:_authToken=${NODE_AUTH_TOKEN}\n' "${REGISTRY#https://}" > "$npmrc"
-          fi
-          npm publish "dist/$TARBALL" --userconfig "$npmrc" --registry "$REGISTRY" --access "$ACCESS" --provenance
+          PUBLISH_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-release-publish.sh
+        run: bash "$PUBLISH_SCRIPT"

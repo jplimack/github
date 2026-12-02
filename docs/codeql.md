@@ -32,7 +32,7 @@ jobs:
 |---|---|---|---|
 | `runs-on` | input | `ubuntu-latest` | Runner label ([runners](runners.md)). |
 | `languages` | input | required | Comma-separated CodeQL languages, for example `go`, `javascript-typescript`, `actions`, `rust`. Spaces around commas are ignored. Each language is its own job and its own code-scanning category (`/language:<name>`). |
-| `build-mode` | input | `none` | `none` or `autobuild`. The `actions` language always runs with `none`. Anything else fails the job. |
+| `build-mode` | input | `none` | `none` or `autobuild`. `actions` always runs with `none`, and `go` always with `autobuild` because CodeQL has no `none` mode for Go. Anything else fails the job. |
 
 Permissions the caller's job must grant: `contents: read`, `security-events: write`, `actions: read`. The workflow holds only `contents: read` at the top level and elevates in its one job.
 

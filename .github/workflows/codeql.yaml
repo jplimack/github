@@ -12,7 +12,7 @@ on:
         type: string
         required: true
       build-mode:
-        description: 'none (analyze without building) or autobuild (CodeQL builds the project). Languages that need no build, such as actions, always use none.'
+        description: 'none (analyze without building) or autobuild (CodeQL builds the project). actions always runs with none and go always with autobuild (CodeQL has no none mode for Go).'
         type: string
         default: none
 
@@ -57,7 +57,7 @@ jobs:
       - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.language == 'actions' && 'none' || inputs.build-mode }}
+          build-mode: ${{ matrix.language == 'actions' && 'none' || matrix.language == 'go' && 'autobuild' || inputs.build-mode }}
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           category: /language:${{ matrix.language }}

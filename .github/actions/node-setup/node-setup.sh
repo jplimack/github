@@ -6,7 +6,10 @@
 set -euo pipefail
 
 readonly DEFAULT_NODE_VERSION='lts/*'
-readonly PNPM_VERSION=${NODE_SETUP_PNPM_VERSION:-10.30.1}
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly SCRIPT_DIR
+# The package managers node-setup provides are pinned by tools/<name>/package-lock.json.
+readonly TOOLS_DIR=${NODE_SETUP_TOOLS_DIR:-${SCRIPT_DIR}/tools}
 
 usage() {
   echo 'usage: node-setup.sh detect <dir> <pm|auto> <node-version|""> | prepare <dir> <pm> | install <dir> <pm>' >&2
@@ -69,21 +72,26 @@ detect() {
   echo "node-version-file=${version_file}"
 }
 
-# prepare installs pnpm globally at the declared version (setup-node probes the pnpm store from the
-# repository root, where a corepack shim would not know the project's version), and uses corepack
-# for other managers that declare a version.
+# install_tool <pnpm|corepack> installs one pinned package manager with npm ci and puts it first on PATH,
+# for this process and (on a runner) for the steps that follow. Each tool has its own directory and
+# lockfile because both packages claim the same `pnpm` binary name.
+install_tool() {
+  local dir=${TOOLS_DIR}/$1
+  (cd "${dir}" && npm ci --ignore-scripts --no-audit --no-fund)
+  export PATH="${dir}/node_modules/.bin:${PATH}"
+  [[ -z ${GITHUB_PATH:-} ]] || echo "${dir}/node_modules/.bin" >>"${GITHUB_PATH}"
+}
+
+# prepare makes the package manager available. pnpm comes from the pinned tools (setup-node probes the pnpm
+# store from the repository root, where a corepack shim would not know the project's version) and switches
+# to the version a project declares in packageManager. Other managers that declare a version use corepack.
 prepare() {
-  local dir=$1 pm=$2 declared version
+  local dir=$1 pm=$2 declared
   declared=$(package_field "${dir}" '.packageManager')
   if [[ ${pm} == pnpm ]]; then
-    version=${PNPM_VERSION}
-    if [[ ${declared} == pnpm@* ]]; then
-      version=${declared#pnpm@}
-      version=${version%%+*}
-    fi
-    npm install --global "pnpm@${version}"
+    install_tool pnpm
   elif [[ -n ${declared} ]]; then
-    command -v corepack >/dev/null 2>&1 || npm install --global corepack
+    command -v corepack >/dev/null 2>&1 || install_tool corepack
     corepack enable
   fi
 }
@@ -93,7 +101,11 @@ install_dependencies() {
   cd "${dir}"
   case ${pm} in
     npm)
-      if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+      if [[ ! -f package-lock.json ]]; then
+        echo 'error: package-lock.json is required: node-setup installs with npm ci so every dependency is pinned by hash' >&2
+        return 1
+      fi
+      npm ci
       ;;
     pnpm) pnpm install --frozen-lockfile ;;
     yarn)

@@ -26,7 +26,7 @@ steps:
 
 ## How it works
 
-[`node-setup.sh`](../.github/actions/node-setup/node-setup.sh) detects (the `packageManager` field wins over the lockfile, pnpm over yarn over npm), prepares the manager (pnpm installed globally at the `packageManager` version or a pinned default; corepack for others that declare one), then installs from the lockfile after `actions/setup-node`.
+[`node-setup.sh`](../.github/actions/node-setup/node-setup.sh) detects (the `packageManager` field wins over the lockfile, pnpm over yarn over npm), prepares the manager, then installs from the lockfile after `actions/setup-node`. pnpm (and corepack, for other managers that declare a version) come from [`tools/package-lock.json`](../.github/actions/node-setup/tools/package-lock.json), installed with `npm ci` so every download is pinned by hash; Renovate bumps `tools/package.json`. pnpm then switches itself to the version a project declares in `packageManager`. npm projects install with `npm ci` and **must have a `package-lock.json`**; the action fails without one.
 
 ## How it is tested
 

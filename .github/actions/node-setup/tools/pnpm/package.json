@@ -1,0 +1,9 @@
+{
+  "name": "node-setup-tool-pnpm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Installed by node-setup with npm ci, so the download is pinned by the lockfile integrity hash.",
+  "dependencies": {
+    "pnpm": "10.30.1"
+  }
+}

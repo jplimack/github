@@ -1,0 +1,9 @@
+{
+  "name": "node-setup-tool-corepack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Installed by node-setup with npm ci, so the download is pinned by the lockfile integrity hash.",
+  "dependencies": {
+    "corepack": "0.36.0"
+  }
+}

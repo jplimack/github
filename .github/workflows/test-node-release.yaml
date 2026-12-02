@@ -17,19 +17,41 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
+      packages: write
     with:
       runs-on: ubicloud-standard-2
       working-directory: tests/node-ci/fixture
       fail-on-severity: none
       attest-mode: test
 
+  pnpm-pack-command:
+    name: a pack-command packs a pnpm project into tarball-dir
+    uses: ./.github/workflows/node-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+      packages: write
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/node-ci/fixture-pnpm
+      pack-command: pnpm pack --pack-destination out
+      tarball-dir: out
+      fail-on-severity: none
+      attest-mode: test
+
   results:
     name: a tarball was produced
-    needs: release
+    needs: [release, pnpm-pack-command]
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:
       - env:
           TARBALL: ${{ needs.release.outputs.tarball }}
+          PNPM_TARBALLS: ${{ needs.pnpm-pack-command.outputs.tarballs }}
         run: |
           [[ "$TARBALL" == *.tgz ]] || { echo "unexpected tarball '$TARBALL'" >&2; exit 1; }
+          jq -e 'length == 1 and (.[0] | endswith(".tgz"))' <<<"$PNPM_TARBALLS"

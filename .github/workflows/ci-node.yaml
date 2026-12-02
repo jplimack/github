@@ -50,4 +50,5 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
+      packages: write
     uses: ./.github/workflows/test-node-release.yaml

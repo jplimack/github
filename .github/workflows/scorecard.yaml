@@ -6,13 +6,6 @@ name: Scorecard
 on:
   workflow_call:
     inputs:
-      runs-on:
-        description: >-
-          Accepted so every reusable workflow has the same input, and ignored: publishing requires a
-          literal GitHub-hosted Ubuntu label that the Scorecard API can read, so the job runs on ubuntu-latest.
-        required: false
-        type: string
-        default: ubuntu-latest
       publish-results:
         description: Publish the result to the OpenSSF Scorecard API (needs a push or schedule event on the default branch).
         required: false
@@ -25,6 +18,7 @@ permissions:
 jobs:
   analysis:
     name: Scorecard analysis
+    # A literal label: the Scorecard API rejects an expression such as inputs.runs-on.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -1,0 +1,60 @@
+name: CI go
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-go-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    outputs:
+      areas: ${{ steps.areas.outputs.areas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: areas
+        run: scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+
+  test-go-ci:
+    name: Test go-ci
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).go-ci
+    uses: ./.github/workflows/test-go-ci.yaml
+
+  test-go-release:
+    name: Test go-release
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).go-release && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-go-release.yaml
+
+  test-go-module-provenance:
+    name: Test go-module-provenance
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).go-module-provenance && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-go-module-provenance.yaml

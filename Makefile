@@ -4,7 +4,7 @@ GO ?= go
 NPX ?= npx
 
 .DEFAULT_GOAL := help
-.PHONY: help lint-install lint lint-actions lint-shell test check check-tests check-policy check-docs validate-renovate
+.PHONY: help lint-install lint lint-actions lint-shell test check check-tests check-policy check-docs check-workflow-budget validate-renovate
 
 ## Help
 help: ## Show this help
@@ -32,7 +32,7 @@ test: ## Run the shell tests
 	scripts/run-tests.sh
 
 ## Repo checks
-check: check-tests check-policy check-docs ## Run every repo check
+check: check-tests check-policy check-docs check-workflow-budget ## Run every repo check
 
 check-tests: ## Fail if a workflow or action has no tests wired into ci.yaml
 	scripts/check-tests.sh
@@ -42,3 +42,6 @@ check-policy: ## Fail on unpinned actions, missing permissions or hardcoded runn
 
 check-docs: ## Fail if a workflow or action has no docs page or README entry
 	scripts/check-docs.sh
+
+check-workflow-budget: ## Fail if a CI workflow references too many reusable workflows (GitHub allows 50)
+	scripts/check-workflow-budget.sh

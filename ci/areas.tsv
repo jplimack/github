@@ -135,3 +135,4 @@ go-module-provenance	.github/workflows/go-module-provenance.yaml
 go-module-provenance	.github/workflows/test-go-module-provenance.yaml
 go-module-provenance	scripts/go-module-zip.sh
 go-module-provenance	tests/go-module-provenance/*
+shared	.github/workflows/ci-*.yaml

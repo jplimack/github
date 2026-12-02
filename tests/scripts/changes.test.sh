@@ -25,7 +25,13 @@ change() { # file...  -> head sha of a commit touching the files
   for f in "$@"; do echo "x$RANDOM" >>"${f}"; done
   git add -A && git commit -q -m change && git rev-parse HEAD
 }
-run() { OUT=$("${CHANGES}" "$@" 2>&1) || return $?; }
+# run leaves the per-area lines in OUT and the areas= JSON line in AREAS.
+run() {
+  local all
+  all=$("${CHANGES}" "$@" 2>&1) || return $?
+  OUT=$(grep -v '^areas=' <<<"${all}")
+  AREAS=$(grep '^areas=' <<<"${all}")
+}
 
 head=$(change tests/one/a)
 run "${BASE}" "${head}"
@@ -51,5 +57,10 @@ run "0000000000000000000000000000000000000000" "${head}"
 assert_eq "a zero base (new branch) runs everything" $'one=true\ntwo=true\nshared=true' "${OUT}"
 run "${BASE}" "${head}" --all
 assert_eq "--all runs everything" $'one=true\ntwo=true\nshared=true' "${OUT}"
+run "${BASE}" "${head}"
+assert_eq "areas is one JSON object of every area" 'areas={"one":true,"two":true,"shared":true}' "${AREAS}"
+head=$(change tests/one/a)
+run "$(git rev-parse HEAD~1)" "${head}"
+assert_eq "areas carries false as a JSON boolean" 'areas={"one":true,"two":false,"shared":false}' "${AREAS}"
 assert_status "one argument is a usage error" 1 "${CHANGES}" "${head}"
 finish

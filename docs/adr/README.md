@@ -9,3 +9,4 @@
 | [ADR-0005](ADR-0005-actions-vs-workflows-and-self-checkout.md) | Pipelines are reusable workflows; shared steps are composite actions reached by checking out this repo at job.workflow_sha | accepted |
 | [ADR-0006](ADR-0006-toolchain-contract.md) | Go, Node and Rust pipelines share one contract of stage names and input names | accepted |
 | [ADR-0007](ADR-0007-immutable-releases.md) | Enable GitHub immutable releases so vX.Y.Z tags cannot move | accepted |
+| [ADR-0008](ADR-0008-shard-ci-workflows-and-gate-on-runs.md) | Shard CI into several workflows and gate on their runs | accepted |

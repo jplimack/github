@@ -35,6 +35,7 @@ jobs:
 | `provenance` | input | `true` | Add npm's own `--provenance`. GitHub Packages rejects it: set `false` there. |
 | `npm-token` | secret | none | Token for publish; omit with npm trusted publishing (OIDC). |
 | `tag`, `upload`, `fail-on-severity`, `backends`, `attest-mode` | input | as [go-release](go-release.md) | |
+| `dry-run` | input | `false` | Pack, scan, sign and verify without attaching or publishing: `upload` and `publish` are ignored, and signing is the throwaway kind of `attest-mode: test`, so it works on same-repository pull requests. |
 | `tarball` | output | | Name of the first signed tarball. |
 | `tarballs` | output | | JSON array of every signed tarball's name. |
 

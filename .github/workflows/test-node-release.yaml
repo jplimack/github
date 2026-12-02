@@ -43,9 +43,31 @@ jobs:
       fail-on-severity: none
       attest-mode: test
 
+  dry-run:
+    name: a dry run signs but never publishes
+    uses: ./.github/workflows/node-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+      packages: write
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/node-ci/fixture
+      fail-on-severity: none
+      # Without dry-run, publish would fail here (no registry token) and production mode would refuse to sign a PR.
+      dry-run: true
+      publish: true
+      upload: true
+      tag: v0.0.0-dry-run
+      attest-mode: production
+
   results:
     name: a tarball was produced
-    needs: [release, pnpm-pack-command]
+    needs: [release, pnpm-pack-command, dry-run]
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:

@@ -22,13 +22,15 @@ jobs:
     permissions:
       contents: write # release-please pushes the release branch and tag; a caller must grant what a called job asks for
       pull-requests: write # the release PR, and the commit check's comment on PRs
-    uses: tx0tx/github/.github/workflows/release-please.yaml@v1
+    uses: tx0tx/github/.github/workflows/release-please.yaml@v2
     with:
       preset: go
-      app-client-id: ${{ vars.APP_CLIENT_ID }}
+      app-client-id: ${{ vars.ORG_RELEASE_PLEASE_CLIENT_ID }}
     secrets:
-      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      app-private-key: ${{ secrets.ORG_RELEASE_PLEASE_PRIVATE_KEY }}
 ```
+
+The organization provides the App credentials to every repository as the variable `ORG_RELEASE_PLEASE_CLIENT_ID` and the secret `ORG_RELEASE_PLEASE_PRIVATE_KEY`, which is why the example reads those names. **Private repositories on GitHub Free cannot read organization secrets**, so they keep a repository-level secret (and variable) and pass those instead.
 
 Commit the matching config once (`merge-release-config.sh build` prints it, see below) together with `.release-please-manifest.json`.
 
@@ -105,7 +107,7 @@ Removing or renaming a workflow, action, input, output or secret, or changing a 
 
 ## This repository
 
-[`release.yaml`](../.github/workflows/release.yaml) calls this workflow with `preset: simple`, `floating-tags: true`, the same App variable and secret, and `ubicloud-standard-2`; a test proves `simple` reproduces `release-please-config.json` exactly, so behavior is unchanged. In the `main` ruleset require only the `ci-gate` check (see [repo CI](repo-ci.md)). See [ADR-0001](adr/ADR-0001-release-train-release-please-three-tags.md).
+[`release.yaml`](../.github/workflows/release.yaml) calls this workflow with `preset: simple`, `floating-tags: true`, the organization's App variable and secret (`ORG_RELEASE_PLEASE_*`), and `ubicloud-standard-2`; a test proves `simple` reproduces `release-please-config.json` exactly, so behavior is unchanged. In the `main` ruleset require only the `ci-gate` check (see [repo CI](repo-ci.md)). See [ADR-0001](adr/ADR-0001-release-train-release-please-three-tags.md).
 
 ## How it is tested
 

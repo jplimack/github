@@ -37,7 +37,7 @@ To add an area: add lines to `ci/areas.tsv` and give the job the `if:` above in 
 |---|---|
 | `completed` with conclusion `success` | passes; this includes a shard whose test jobs were all skipped by change detection, because its `changes` job always runs and succeeds |
 | `completed` with any other conclusion (`failure`, `cancelled`, `startup_failure`, `skipped` ...) | fails at once |
-| no run yet, or not completed | keeps waiting; at 40 minutes the gate fails and names the shards |
+| no run yet, or not completed | keeps waiting; at 15 minutes the gate fails and names the shards |
 
 A shard that never starts therefore fails the gate instead of hanging or passing: GitHub records a workflow file it refuses to start (the 50-workflow error, a syntax error) as a run with conclusion `startup_failure`, which fails at once, and a shard that produces no run at all is still missing at the timeout. The expected set comes from the files, not from a list in the gate, so adding a shard needs no gate edit and a shard cannot be forgotten. After re-running a failed shard job, re-run `ci-gate` too: it does not wait for later events.
 

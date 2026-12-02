@@ -26,7 +26,7 @@ waivers: []
 ## Decision
 Split CI into top-level workflows by area: `ci.yaml` (repository checks, hygiene workflows and `ci-gate`), `ci-go.yaml`, `ci-node.yaml`, `ci-rust.yaml` and `ci-supply-chain.yaml`. Each has its own `changes` job that runs `scripts/ci-changes.sh` against the shared `ci/areas.tsv` and publishes one `areas` JSON output. `make check-workflow-budget` fails when any entry workflow references more than 40 unique reusable workflows.
 
-`ci-gate` stays one job named `ci-gate` in `ci.yaml`, still the only required check. After checking its own `needs`, it runs `scripts/shard-gate.sh`, which waits until the newest run of every `ci-*.yaml` file for the commit and event has concluded `success`. Any other conclusion fails at once, and a shard still missing at 40 minutes fails the gate.
+`ci-gate` stays one job named `ci-gate` in `ci.yaml`, still the only required check. After checking its own `needs`, it runs `scripts/shard-gate.sh`, which waits until the newest run of every `ci-*.yaml` file for the commit and event has concluded `success`. Any other conclusion fails at once, and a shard still missing at 15 minutes fails the gate.
 
 ## Alternatives considered
 - Gate with the `wait-for-checks` reusable workflow: not chosen. It reads check runs, so a shard GitHub refuses to start (no check at all) is caught only by a hand-maintained `expect` list after a long timeout; it also waits on every unrelated check; and calling it as a job renames the required check to `ci-gate / ...`.

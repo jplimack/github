@@ -215,7 +215,7 @@ jobs:
       - test-helm-lint
       - test-lint
     runs-on: ubicloud-standard-2
-    timeout-minutes: 60
+    timeout-minutes: 25
     permissions:
       contents: read
       actions: read

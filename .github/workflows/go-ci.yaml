@@ -19,6 +19,10 @@ on:
         description: govulncheck version to run.
         type: string
         default: v1.10.0 # renovate: datasource=github-tags depName=golang/vuln
+      setup-command:
+        description: Shell command run in working-directory after checkout and toolchain setup in every Go job, for example "make proto-generate" to create code the build needs. Empty runs nothing.
+        type: string
+        default: ''
       lint:
         description: Run the lint stage (golangci-lint).
         type: boolean
@@ -41,6 +45,14 @@ on:
         default: true
       coverage-min:
         description: Minimum total coverage in percent. Empty means no threshold.
+        type: string
+        default: ''
+      coverage-package-min:
+        description: 'Per-package minimums, one `<package regexp>=<percent>` per line. The extended regexp must match a whole package directory relative to the module root (`.` is the root package), for example `pkg/retry|pkg/backoff|internal/(core|store)=100`. Every matching package must reach the percentage on its own, and a rule that matches no package fails. Needs coverage: true.'
+        type: string
+        default: ''
+      test-env:
+        description: Environment for the test stage, one KEY=VALUE per line, for example a database URL.
         type: string
         default: ''
       go-test-flags:
@@ -123,6 +135,26 @@ on:
         description: Run the vulnerability stage (govulncheck).
         type: boolean
         default: true
+      govulncheck-args:
+        description: Extra arguments for govulncheck, space separated, for example "-scan package".
+        type: string
+        default: ''
+      postgres-image:
+        description: Postgres image, for example postgres:17-alpine. When set, the test and integration stages start it on localhost:5432 before they run. Empty starts nothing.
+        type: string
+        default: ''
+      postgres-user:
+        description: POSTGRES_USER of the container.
+        type: string
+        default: postgres
+      postgres-password:
+        description: POSTGRES_PASSWORD of the container. A throwaway test credential, not a secret.
+        type: string
+        default: postgres
+      postgres-db:
+        description: POSTGRES_DB of the container.
+        type: string
+        default: postgres
     outputs:
       lint-result:
         description: Result of the lint stage (success, failure, cancelled or skipped).
@@ -160,6 +192,12 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ inputs.golangci-lint-version }}
@@ -193,12 +231,29 @@ jobs:
           go-version: ${{ matrix.go-version }}
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
+      - name: Start postgres
+        if: inputs.postgres-image != ''
+        env:
+          GO_CI_POSTGRES_IMAGE: ${{ inputs.postgres-image }}
+          GO_CI_POSTGRES_USER: ${{ inputs.postgres-user }}
+          GO_CI_POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
+          GO_CI_POSTGRES_DB: ${{ inputs.postgres-db }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" postgres
       - name: Run tests
         env:
           GO_CI_PACKAGES: ${{ inputs.packages }}
           GO_CI_RACE: ${{ inputs.race }}
           GO_CI_COVERAGE: ${{ inputs.coverage }}
           GO_CI_COVERAGE_MIN: ${{ inputs.coverage-min }}
+          GO_CI_COVERAGE_PACKAGE_MIN: ${{ inputs.coverage-package-min }}
+          GO_CI_STAGE_ENV: ${{ inputs.test-env }}
           GO_CI_TEST_FLAGS: ${{ inputs.go-test-flags }}
           GO_CI_TEST_TIMEOUT: ${{ inputs.test-timeout }}
           GO_CI_TEST_FORMAT: ${{ inputs.test-format }}
@@ -239,6 +294,12 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
       - name: Find the fuzz corpus cache
         id: corpus
         run: echo "dir=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
@@ -287,6 +348,21 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
+      - name: Start postgres
+        if: inputs.postgres-image != ''
+        env:
+          GO_CI_POSTGRES_IMAGE: ${{ inputs.postgres-image }}
+          GO_CI_POSTGRES_USER: ${{ inputs.postgres-user }}
+          GO_CI_POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
+          GO_CI_POSTGRES_DB: ${{ inputs.postgres-db }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" postgres
       - name: Run integration tests
         env:
           GO_CI_INTEGRATION: ${{ inputs.integration }}
@@ -319,6 +395,12 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
       - name: Run e2e
         env:
           GO_CI_E2E: ${{ inputs.e2e }}
@@ -349,9 +431,16 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Setup
+        if: inputs.setup-command != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GO_CI_SETUP: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$GO_CI_SETUP"
       - name: Run govulncheck
         env:
           GO_CI_GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+          GO_CI_GOVULNCHECK_ARGS: ${{ inputs.govulncheck-args }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" vuln
 

@@ -91,6 +91,14 @@ on:
         description: Build command. Empty runs the build script from package.json and skips the stage when there is none.
         type: string
         default: ''
+      make-targets:
+        description: 'Makefile targets to run, separated by whitespace or commas, for example "check gallery". Each target is its own job, "make <target>", run with make in working-directory after node-setup has prepared the toolchain (Node from .node-version, .nvmrc or engines, and the declared package manager). Empty skips the stage. Turn the other stages off when the targets cover them.'
+        type: string
+        default: ''
+      make-cache-paths:
+        description: 'Paths to cache for the make targets, one per line and relative to the repository root, for example "bin" for tools the Makefile installs. The cache key is the hash of the Makefile. Empty caches nothing.'
+        type: string
+        default: ''
     outputs:
       lint-result:
         description: Result of the lint stage (success, failure, cancelled or skipped).
@@ -113,6 +121,9 @@ on:
       build-result:
         description: Result of the build stage (success, failure, cancelled or skipped).
         value: ${{ jobs.results.outputs.build }}
+      make-result:
+        description: Result of the make targets (success when every target passed; failure, cancelled or skipped otherwise).
+        value: ${{ jobs.results.outputs.make }}
 
 permissions:
   contents: read
@@ -361,10 +372,68 @@ jobs:
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
         run: bash "$STAGE_SCRIPT" build
 
+  make-plan:
+    name: Plan make targets
+    if: inputs.make-targets != ''
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: plan
+        env:
+          NODE_CI_MAKE_TARGETS: ${{ inputs.make-targets }}
+        run: echo "targets=$(.jp/scripts/node-ci-stage.sh make-plan)" >> "$GITHUB_OUTPUT"
+
+  make:
+    name: make ${{ matrix.target }}
+    needs: make-plan
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.make-plan.outputs.targets) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .jp
+          persist-credentials: false
+      - id: node
+        uses: ./.jp/.github/actions/node-setup
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          package-manager: ${{ inputs.package-manager }}
+          node-version: ${{ inputs.node-version }}
+      - if: inputs.make-cache-paths != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.make-cache-paths }}
+          key: make-tools-${{ runner.os }}-${{ hashFiles(format('{0}/Makefile', inputs.working-directory)) }}
+      - name: Run make
+        env:
+          NODE_CI_MAKE_TARGET: ${{ matrix.target }}
+          STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/node-ci-stage.sh
+        run: bash "$STAGE_SCRIPT" make
+
   results:
     name: Results
     if: always()
-    needs: [lint, typecheck, test, integration, e2e, vuln, build]
+    needs: [lint, typecheck, test, integration, e2e, vuln, build, make]
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 5
     outputs:
@@ -375,6 +444,7 @@ jobs:
       e2e: ${{ needs.e2e.result }}
       vuln: ${{ needs.vuln.result }}
       build: ${{ needs.build.result }}
+      make: ${{ needs.make.result }}
     steps:
       - name: Report stage results
         env:

@@ -42,4 +42,22 @@ assert_status 'e2e env and setup reach the command' 0 stage "${BARE}" e2e NODE_C
 assert_status 'e2e fails when the command fails' 1 stage "${BAD}" e2e NODE_CI_E2E=false
 assert_status 'unknown stage is rejected' 1 "${STAGE}" nonsense
 
+
+echo "make"
+plan() { env NODE_CI_MAKE_TARGETS="$1" "${STAGE}" make-plan; }
+assert_status 'make-plan splits on spaces, commas and newlines' 0 plan $'check gallery,lint\ntest'
+assert_eq 'the plan is a JSON array' '["check","gallery","lint","test"]' "${OUT}"
+assert_status 'make-plan refuses a target that looks like an option' 1 plan 'check --always-make'
+assert_contains 'and names it' "${OUT}" "'--always-make' is not a plain target name"
+assert_status 'make-plan refuses shell syntax in a name' 1 plan 'check;rm'
+assert_status 'make-plan needs a target' 1 plan '   '
+MAKEDIR=$(mktemp -d)
+printf '.PHONY: ok bad\nok:\n\ttouch ran-ok\nbad:\n\t@exit 7\n' >"${MAKEDIR}/Makefile"
+assert_status 'make runs the target in the project directory' 0 stage "${MAKEDIR}" make NODE_CI_MAKE_TARGET=ok
+assert_eq 'and it ran' yes "$([[ -f ${MAKEDIR}/ran-ok ]] && echo yes || echo no)"
+assert_status 'a failing target fails the stage' 2 stage "${MAKEDIR}" make NODE_CI_MAKE_TARGET=bad
+assert_status 'make without a target is refused' 1 stage "${MAKEDIR}" make
+assert_status 'make refuses an option as a target' 1 stage "${MAKEDIR}" make NODE_CI_MAKE_TARGET=--version
+rm -rf "${MAKEDIR}"
+
 finish

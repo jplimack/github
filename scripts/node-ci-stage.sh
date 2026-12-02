@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run one node-ci stage (lint, typecheck, test, integration, e2e, vuln, build) from the project directory.
+# Run one node-ci stage (lint, typecheck, test, integration, e2e, vuln, build, make) from the project directory,
+# or print the make matrix (make-plan).
 # Configuration arrives through NODE_CI_* environment variables set by .github/workflows/node-ci.yaml.
 set -euo pipefail
 
@@ -11,7 +12,7 @@ source "${HERE}/ci-lib.sh"
 readonly DEFAULT_AUDIT_LEVEL=high
 
 usage() {
-  echo 'usage: node-ci-stage.sh lint|typecheck|test|integration|e2e|vuln|build' >&2
+  echo 'usage: node-ci-stage.sh lint|typecheck|test|integration|e2e|vuln|build|make|make-plan' >&2
 }
 
 has_script() {
@@ -106,13 +107,37 @@ stage_build() {
   optional_stage build "${NODE_CI_BUILD_COMMAND:-}" build
 }
 
+# stage_make_plan prints the make targets of NODE_CI_MAKE_TARGETS as a JSON array, one matrix leg each.
+# Targets are separated by whitespace or commas; a name that make could read as an option is refused.
+stage_make_plan() {
+  local list=${NODE_CI_MAKE_TARGETS:-} target
+  local -a targets=()
+  list=${list//,/ }
+  list=${list//$'\n'/ }
+  while IFS= read -r target; do
+    [[ -n ${target} ]] || continue
+    [[ ${target} =~ ^[A-Za-z0-9_][A-Za-z0-9_./+%-]*$ ]] || die "make target '${target}' is not a plain target name"
+    targets+=("${target}")
+  done < <(split "${list}")
+  [[ ${#targets[@]} -gt 0 ]] || die 'make-targets has no target'
+  printf '%s\n' "${targets[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))'
+}
+
+# stage_make runs one Makefile target on the toolchain node-setup prepared.
+stage_make() {
+  local target=${NODE_CI_MAKE_TARGET:?NODE_CI_MAKE_TARGET is required}
+  [[ ${target} =~ ^[A-Za-z0-9_][A-Za-z0-9_./+%-]*$ ]] || die "make target '${target}' is not a plain target name"
+  make -- "${target}"
+}
+
 main() {
   if [[ $# -ne 1 ]]; then
     usage
     return 1
   fi
   case $1 in
-    lint | typecheck | test | integration | e2e | vuln | build) "stage_$1" ;;
+    lint | typecheck | test | integration | e2e | vuln | build | make) "stage_$1" ;;
+    make-plan) stage_make_plan ;;
     *)
       usage
       return 1

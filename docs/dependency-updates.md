@@ -11,7 +11,7 @@
 
 ## The shared preset for callers
 
-[`default.json`](../default.json) holds the rules every repository shares: `config:recommended`, actions pinned by digest, `chore(deps):` titles and the `dependencies` label. It also disables updates of `tx0tx/github` itself: callers stay on the floating major tag (`@v2`) and must never be pinned to a digest or bumped. A caller extends it on the release train and adds its own managers and rules:
+[`default.json`](../default.json) holds the rules every repository shares: `config:recommended`, actions pinned by digest, `chore(deps):` titles and the `dependencies` label. Go follows the org policy: the `toolchain` line in `go.mod` takes every patch release at once but moves to a new minor only from its second patch (`go1.N.2`), and the `go` line stays at `1.N.0` and is moved by hand with it. The preset also disables updates of `tx0tx/github` itself: callers stay on the floating major tag (`@v2`) and must never be pinned to a digest or bumped. A caller extends it on the release train and adds its own managers and rules:
 
 ```json
 {

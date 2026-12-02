@@ -11,6 +11,18 @@
       "description": "tx0tx/github is used on its floating major tag (@v2); never pin it to a digest or bump it",
       "matchDepNames": ["tx0tx/github"],
       "enabled": false
+    },
+    {
+      "description": "Go toolchain (the toolchain line in go.mod): take every patch at once, but a new minor only from its second patch release (go1.N.2)",
+      "matchDatasources": ["golang-version"],
+      "matchDepTypes": ["toolchain"],
+      "allowedVersions": "!/^1\\.\\d+\\.[01]$/"
+    },
+    {
+      "description": "The go line in go.mod stays at 1.N.0 and moves by hand when the toolchain reaches a new minor",
+      "matchDatasources": ["golang-version"],
+      "matchDepTypes": ["golang"],
+      "enabled": false
     }
   ]
 }

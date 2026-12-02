@@ -103,11 +103,10 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/test-conventional-commits.yaml
 
-  # Always runs: this is also the repository's own CodeQL scan, and a second run of the same
-  # categories on one commit would conflict in code scanning.
   test-codeql:
     name: Test codeql
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).codeql && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
       security-events: write

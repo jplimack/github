@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   image:
-    name: publishes and attests an image
+    name: publishes and attests an image built after setup-command
     uses: ./.github/workflows/oci-publish.yaml
     permissions:
       contents: read
@@ -23,6 +23,9 @@ jobs:
       artifact-type: image
       image: ghcr.io/${{ github.repository_owner }}/github-ci-fixture
       version: 0.0.0-ci.${{ github.run_id }}
+      # setup-command needs Go, and the Dockerfile copies the file it writes.
+      go-version-file: tests/go-ci/fixture/go.mod
+      setup-command: go env GOVERSION > tests/oci-publish/fixture/image/generated.txt
       context: tests/oci-publish/fixture/image
       dockerfile: tests/oci-publish/fixture/image/Dockerfile
       platforms: linux/amd64

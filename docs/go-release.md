@@ -29,6 +29,7 @@ jobs:
 |---|---|---|---|
 | `runs-on` | input | `ubuntu-latest` | Runner label. See [runners](runners.md). |
 | `working-directory` | input | `.` | Directory with `go.mod`. The Go version comes from it. |
+| `setup-command` | input | empty | Run in `working-directory` in every build job, after Go is set up and before the build, for example `make proto-generate`. See the [toolchain contract](toolchain-contract.md). |
 | `binary-name` | input | required | Binary and archive stem. |
 | `package` | input | `.` | Package to build. |
 | `version` | input | tag, else commit | Version in the archive names. |
@@ -42,4 +43,4 @@ Builds use `CGO_ENABLED=0`, `-trimpath` and a fixed archive order and timestamp 
 
 ## How it is tested
 
-`tests/go-release/build.test.sh` covers the build and packaging script with a fake `go` (12 assertions). [`test-go-release.yaml`](../.github/workflows/test-go-release.yaml) builds, signs and verifies a Linux and a Windows archive of the Go fixture.
+`tests/go-release/build.test.sh` covers the build and packaging script with a fake `go` (12 assertions). `setup-command.test.sh` checks that the setup step runs only when the input is set, sits between Go setup and the build, and fails on any failing part of the command (7 assertions). [`test-go-release.yaml`](../.github/workflows/test-go-release.yaml) builds, signs and verifies a Linux and a Windows archive of the Go fixture with no setup command, and a Linux archive of `tests/go-release/fixture`, which compiles only after its `setup-command` has written `generated.go`.

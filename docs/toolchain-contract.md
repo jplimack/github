@@ -38,6 +38,7 @@ Every stage is its own parallel job. Stages that are off are skipped, so `ci-gat
 | `integration-env` / `e2e-env` | string | empty | Environment for the stage, one `KEY=VALUE` per line |
 | `e2e` | string | empty | Shell command; empty skips the stage |
 | `e2e-setup` | string | empty | Shell command run before `e2e` |
+| `setup-command` | string | empty | Shell command run after checkout and toolchain setup, before any build, test or lint, for example `make proto-generate` when the build needs generated code. Runs under `bash -euo pipefail`, so any failing part fails the job. Where: every job of [go-ci](go-ci.md), every build job of [go-release](go-release.md) (both in `working-directory`), and [oci-publish](oci-publish.md) (from the repository root, before anything is built or pushed) |
 
 Language-specific inputs (Go `go-test-flags`, `packages`, `go-versions`) are documented on the language page.
 

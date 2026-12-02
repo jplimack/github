@@ -23,6 +23,14 @@ on:
         description: Also promote the latest tag. Pre-releases never get it.
         type: boolean
         default: false
+      setup-command:
+        description: Shell command run from the repository root after checkout (and Go setup, with go-version-file) and before anything is built or pushed, for example "make proto-generate" to create code the image build needs. Empty runs nothing.
+        type: string
+        default: ''
+      go-version-file:
+        description: Path to a go.mod or .go-version file, from the repository root. When set, Go is installed from it, without a cache, before setup-command. Empty installs no Go.
+        type: string
+        default: ''
       context:
         description: Docker build context, for artifact-type image.
         type: string
@@ -127,6 +135,16 @@ jobs:
         run: |
           case "$TYPE" in image | helm | oci-artifact) ;; *) echo "artifact-type must be image, helm or oci-artifact, got '$TYPE'" >&2; exit 1 ;; esac
           .jp/scripts/attest-guard.sh
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.go-version-file != ''
+        with:
+          go-version-file: ${{ inputs.go-version-file }}
+          cache: false
+      - name: Setup
+        if: inputs.setup-command != ''
+        env:
+          SETUP_COMMAND: ${{ inputs.setup-command }}
+        run: bash -euo pipefail -c "$SETUP_COMMAND"
       - id: tags
         name: Work out the tags
         env:

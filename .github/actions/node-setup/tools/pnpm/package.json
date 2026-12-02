@@ -4,6 +4,6 @@
   "private": true,
   "description": "Installed by node-setup with npm ci, so the download is pinned by the lockfile integrity hash.",
   "dependencies": {
-    "pnpm": "10.30.1"
+    "pnpm": "10.34.9"
   }
 }

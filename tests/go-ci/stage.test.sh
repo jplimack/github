@@ -64,6 +64,13 @@ assert_status 'postgres starts the container and waits for it' 0 env PATH="${FAK
 assert_contains 'postgres publishes 5432 with the image' "$(cat "${FAKE_DOCKER_LOG}")" 'run -d --name go-ci-postgres -p 5432:5432 -e POSTGRES_USER=u -e POSTGRES_PASSWORD=p -e POSTGRES_DB=d postgres:17-alpine'
 assert_contains 'postgres readiness is checked over TCP' "$(cat "${FAKE_DOCKER_LOG}")" 'pg_isready -h 127.0.0.1 -U u -d d'
 assert_status 'postgres without an image fails' 1 env -u GO_CI_POSTGRES_IMAGE PATH="${FAKE_BIN}:${PATH}" "${STAGE}" postgres
+FAKE_ENV_OUT="${FAKE_BIN}/env.out"
+assert_status 'postgres-setup-command runs after the container is ready' 0 env PATH="${FAKE_BIN}:${PATH}" GO_CI_POSTGRES_IMAGE=postgres:17-alpine GO_CI_POSTGRES_USER=u GO_CI_POSTGRES_PASSWORD=p GO_CI_POSTGRES_DB=d GO_CI_STAGE_ENV=$'APP_PASSWORD=secret' GO_CI_POSTGRES_SETUP="echo \"\${PGHOST}:\${PGPORT} \${PGUSER}/\${PGPASSWORD}/\${PGDATABASE} \${POSTGRES_USER}/\${POSTGRES_DB} \${APP_PASSWORD}\" > '${FAKE_ENV_OUT}'" "${STAGE}" postgres
+assert_eq 'the setup command sees the libpq, POSTGRES_ and stage env variables' '127.0.0.1:5432 u/p/d u/d secret' "$(cat "${FAKE_ENV_OUT}")"
+assert_status 'a failing postgres-setup-command fails the stage' 1 env PATH="${FAKE_BIN}:${PATH}" GO_CI_POSTGRES_IMAGE=postgres:17-alpine GO_CI_POSTGRES_SETUP='false' "${STAGE}" postgres
+: >"${FAKE_ENV_OUT}"
+assert_status 'without a setup command nothing extra runs' 0 env PATH="${FAKE_BIN}:${PATH}" GO_CI_POSTGRES_IMAGE=postgres:17-alpine "${STAGE}" postgres
+assert_eq 'and no env file was written' '' "$(cat "${FAKE_ENV_OUT}")"
 rm -rf "${FAKE_BIN}"
 
 assert_status 'vuln-command replaces govulncheck and passes' 0 env GO_CI_VULN_COMMAND='echo checked' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"

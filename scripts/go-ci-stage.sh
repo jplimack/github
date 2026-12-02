@@ -139,7 +139,19 @@ stage_vuln() {
   go run "golang.org/x/vuln/cmd/govulncheck@${GO_CI_GOVULNCHECK_VERSION:?}" "${args[@]+"${args[@]}"}" ./...
 }
 
-# stage_postgres starts a postgres container on localhost:5432 and waits until it accepts connections.
+# postgres_setup runs the postgres-setup-command, if any, against the ready container. The psql
+# variables and the container's own POSTGRES_* variables point at it, then the stage env (test-env or
+# integration-env) is exported on top, so the command sees the same variables the tests will.
+postgres_setup() {
+  [[ -n ${GO_CI_POSTGRES_SETUP:-} ]] || return 0
+  export POSTGRES_USER=$1 POSTGRES_PASSWORD=$2 POSTGRES_DB=$3
+  export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=$1 PGPASSWORD=$2 PGDATABASE=$3
+  export_env "${GO_CI_STAGE_ENV:-}"
+  bash -euo pipefail -c "${GO_CI_POSTGRES_SETUP}"
+}
+
+# stage_postgres starts a postgres container on localhost:5432, waits until it accepts connections and
+# then runs the optional setup command.
 # The container is left running: the job's runner is discarded when the job ends.
 stage_postgres() {
   : "${GO_CI_POSTGRES_IMAGE:?postgres-image is empty}"
@@ -151,7 +163,8 @@ stage_postgres() {
   for ((i = 0; i < 60; i++)); do
     if docker exec go-ci-postgres pg_isready -h 127.0.0.1 -U "${user}" -d "${db}" >/dev/null 2>&1; then
       echo "postgres is ready"
-      return 0
+      postgres_setup "${user}" "${password}" "${db}"
+      return
     fi
     sleep 1
   done

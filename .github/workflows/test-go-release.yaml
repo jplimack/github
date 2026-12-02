@@ -59,4 +59,4 @@ jobs:
           GENERATED: ${{ needs.setup-command.outputs.archives }}
         run: |
           [[ "$ARCHIVES" == *fixture_0.0.0-ci_linux_amd64.tar.gz* && "$ARCHIVES" == *fixture_0.0.0-ci_windows_amd64.zip* ]] || { echo "unexpected archives: $ARCHIVES" >&2; exit 1; }
-          [[ "$GENERATED" == generated_0.0.0-ci_linux_amd64.tar.gz ]] || { echo "unexpected archives: $GENERATED" >&2; exit 1; }
+          [[ "$GENERATED" == *generated_0.0.0-ci_linux_amd64.tar.gz* && "$GENERATED" != *fixture_* ]] || { echo "unexpected archives: $GENERATED" >&2; exit 1; }

@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.7.0](https://github.com/tx0tx/github/compare/v2.6.0...v2.7.0) (2026-12-02)
+
+
+### Features
+
+* add reusable CodeQL workflow ([5f65129](https://github.com/tx0tx/github/commit/5f6512917957fee153924dcbc91737ea3ae5494b))
+* add reusable dependency review workflow ([5c3d960](https://github.com/tx0tx/github/commit/5c3d9608d5868a525fe427b84f58a056d8468f51))
+* add setup-command, test-env, per-package coverage, govulncheck-args and postgres to go-ci ([f26f00d](https://github.com/tx0tx/github/commit/f26f00d6587f30d1abf3c34f708259294dd7e5c6))
+* add vuln-command to go-ci for projects that filter govulncheck findings ([1254c8d](https://github.com/tx0tx/github/commit/1254c8d274a1e090c1073436fccad26a821d323a))
+
+
+### Bug Fixes
+
+* make lint's gitleaks scan the pull request commits when changed-only is set ([2f9207c](https://github.com/tx0tx/github/commit/2f9207c20c15b548f17d7a62cf257a2896c268fa))
+* pin node-setup's package manager installs with npm ci lockfiles ([3c5be04](https://github.com/tx0tx/github/commit/3c5be049700c47c2f87f05b4cb076d06c299a273))
+* run codeql go analyses with autobuild, which is the only mode Go supports ([d080521](https://github.com/tx0tx/github/commit/d080521aa3d641f1fd8e77a0f0e59343031771e8))
+* split codeql languages without a regex escape ([ce4b4ab](https://github.com/tx0tx/github/commit/ce4b4ab3c864f79a2790bf830146019e0d7a8edf))
+
 ## [2.6.0](https://github.com/tx0tx/github/compare/v2.5.0...v2.6.0) (2026-12-02)
 
 

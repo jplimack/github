@@ -39,6 +39,8 @@ jobs:
 | `fail-on-severity`, `backends`, `attest-mode` | input | `CRITICAL`, `github,cosign`, `production` | See [attest](attest.md). |
 | `archives` | output | | Names of the signed archives. |
 
+Each call's archives travel between its jobs as artifacts named for the target and `binary-name`, so a caller can run go-release more than once in one workflow as long as the binary names differ.
+
 Builds use `CGO_ENABLED=0`, `-trimpath` and a fixed archive order and timestamp (with GNU tar), and **no caches**: a restored cache could weaken the build's integrity. Verify the result as described in [verifying](verifying.md), pinning `tx0tx/github/.github/workflows/go-release.yaml`.
 
 ## How it is tested

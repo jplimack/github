@@ -11,64 +11,20 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   changes:
     name: Detect changes
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     outputs:
-      actionlint: ${{ steps.areas.outputs.actionlint }}
-      api-budget: ${{ steps.areas.outputs.api-budget }}
-      build-inputs: ${{ steps.areas.outputs.build-inputs }}
-      pr-size: ${{ steps.areas.outputs.pr-size }}
-      wait-for-checks: ${{ steps.areas.outputs.wait-for-checks }}
-      conventional-commits: ${{ steps.areas.outputs.conventional-commits }}
-      lint: ${{ steps.areas.outputs.lint }}
-      go-module-provenance: ${{ steps.areas.outputs.go-module-provenance }}
-      go-release: ${{ steps.areas.outputs.go-release }}
-      node-release: ${{ steps.areas.outputs.node-release }}
-      rust-release: ${{ steps.areas.outputs.rust-release }}
-      release-artifacts: ${{ steps.areas.outputs.release-artifacts }}
-      homebrew-release: ${{ steps.areas.outputs.homebrew-release }}
-      helm-lint: ${{ steps.areas.outputs.helm-lint }}
-      rust-ci: ${{ steps.areas.outputs.rust-ci }}
-      rust-setup: ${{ steps.areas.outputs.rust-setup }}
-      attest: ${{ steps.areas.outputs.attest }}
-      evidence: ${{ steps.areas.outputs.evidence }}
-      verify-attestation: ${{ steps.areas.outputs.verify-attestation }}
-      verify-attestations: ${{ steps.areas.outputs.verify-attestations }}
-      oci-publish: ${{ steps.areas.outputs.oci-publish }}
-      go-ci: ${{ steps.areas.outputs.go-ci }}
-      node-ci: ${{ steps.areas.outputs.node-ci }}
-      node-setup: ${{ steps.areas.outputs.node-setup }}
-      pr-comment: ${{ steps.areas.outputs.pr-comment }}
-      release-please: ${{ steps.areas.outputs.release-please }}
-      pr-labeler: ${{ steps.areas.outputs.pr-labeler }}
-      renovate: ${{ steps.areas.outputs.renovate }}
-      run-tool: ${{ steps.areas.outputs.run-tool }}
-      tool-cache: ${{ steps.areas.outputs.tool-cache }}
-      sbom: ${{ steps.areas.outputs.sbom }}
-      self-checkout: ${{ steps.areas.outputs.self-checkout }}
-      vuln-scan: ${{ steps.areas.outputs.vuln-scan }}
+      areas: ${{ steps.areas.outputs.areas }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - id: areas
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
-        run: |
-          if [[ "$EVENT" == pull_request ]]; then
-            scripts/changes.sh "$PR_BASE" "$PR_HEAD" >> "$GITHUB_OUTPUT"
-          else
-            scripts/changes.sh "$PUSH_BEFORE" "$SHA" --all >> "$GITHUB_OUTPUT"
-          fi
+        run: scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
 
   lint:
     name: Lint
@@ -120,7 +76,7 @@ jobs:
   renovate-config:
     name: Renovate config
     needs: changes
-    if: needs.changes.outputs.renovate == 'true'
+    if: fromJSON(needs.changes.outputs.areas).renovate
     runs-on: ubicloud-standard-2
     timeout-minutes: 10
     steps:
@@ -132,7 +88,7 @@ jobs:
   test-conventional-commits:
     name: Test conventional-commits
     needs: changes
-    if: needs.changes.outputs.conventional-commits == 'true'
+    if: fromJSON(needs.changes.outputs.areas).conventional-commits
     permissions:
       contents: read
       pull-requests: write
@@ -141,37 +97,19 @@ jobs:
   test-actionlint:
     name: Test actionlint
     needs: changes
-    if: needs.changes.outputs.actionlint == 'true'
+    if: fromJSON(needs.changes.outputs.areas).actionlint
     uses: ./.github/workflows/test-actionlint.yaml
-
-  test-go-ci:
-    name: Test go-ci
-    needs: changes
-    if: needs.changes.outputs.go-ci == 'true'
-    uses: ./.github/workflows/test-go-ci.yaml
-
-  test-node-ci:
-    name: Test node-ci
-    needs: changes
-    if: needs.changes.outputs.node-ci == 'true'
-    uses: ./.github/workflows/test-node-ci.yaml
-
-  test-node-setup:
-    name: Test node-setup
-    needs: changes
-    if: needs.changes.outputs.node-setup == 'true'
-    uses: ./.github/workflows/test-node-setup.yaml
 
   test-api-budget:
     name: Test api-budget
     needs: changes
-    if: needs.changes.outputs.api-budget == 'true'
+    if: fromJSON(needs.changes.outputs.areas).api-budget
     uses: ./.github/workflows/test-api-budget.yaml
 
   test-release-please:
     name: Test release-please
     needs: changes
-    if: needs.changes.outputs.release-please == 'true'
+    if: fromJSON(needs.changes.outputs.areas).release-please
     permissions:
       contents: write
       pull-requests: write
@@ -180,7 +118,7 @@ jobs:
   test-pr-comment:
     name: Test pr-comment
     needs: changes
-    if: needs.changes.outputs.pr-comment == 'true'
+    if: fromJSON(needs.changes.outputs.areas).pr-comment
     permissions:
       contents: read
       pull-requests: write
@@ -189,7 +127,7 @@ jobs:
   test-pr-labeler:
     name: Test pr-labeler
     needs: changes
-    if: needs.changes.outputs.pr-labeler == 'true'
+    if: fromJSON(needs.changes.outputs.areas).pr-labeler
     permissions:
       contents: read
       issues: write
@@ -199,7 +137,7 @@ jobs:
   test-pr-size:
     name: Test pr-size
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.pr-size == 'true'
+    if: github.event_name == 'pull_request' && fromJSON(needs.changes.outputs.areas).pr-size
     permissions:
       contents: read
       pull-requests: write
@@ -208,195 +146,25 @@ jobs:
   test-wait-for-checks:
     name: Test wait-for-checks
     needs: changes
-    if: needs.changes.outputs.wait-for-checks == 'true'
+    if: fromJSON(needs.changes.outputs.areas).wait-for-checks
     permissions:
       contents: read
       checks: read
       statuses: read
       actions: read
     uses: ./.github/workflows/test-wait-for-checks.yaml
+
   test-helm-lint:
     name: Test helm-lint
     needs: changes
-    if: needs.changes.outputs.helm-lint == 'true'
+    if: fromJSON(needs.changes.outputs.areas).helm-lint
     uses: ./.github/workflows/test-helm-lint.yaml
-
-  test-rust-setup:
-    name: Test rust-setup
-    needs: changes
-    if: needs.changes.outputs.rust-setup == 'true'
-    uses: ./.github/workflows/test-rust-setup.yaml
-
-  test-rust-ci:
-    name: Test rust-ci
-    needs: changes
-    if: needs.changes.outputs.rust-ci == 'true'
-    uses: ./.github/workflows/test-rust-ci.yaml
-  test-attest:
-    name: Test attest
-    needs: changes
-    if: needs.changes.outputs.attest == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-attest.yaml
-
-  test-evidence:
-    name: Test evidence
-    needs: changes
-    if: needs.changes.outputs.evidence == 'true'
-    permissions:
-      contents: read
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-evidence.yaml
-
-  test-verify-attestation:
-    name: Test verify-attestation
-    needs: changes
-    if: needs.changes.outputs.verify-attestation == 'true'
-    uses: ./.github/workflows/test-verify-attestation.yaml
-
-  test-verify-attestations:
-    name: Test verify-attestations
-    needs: changes
-    if: needs.changes.outputs.verify-attestations == 'true'
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/test-verify-attestations.yaml
-
-  test-oci-publish:
-    name: Test oci-publish
-    needs: changes
-    if: needs.changes.outputs.oci-publish == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-oci-publish.yaml
-  test-homebrew-release:
-    name: Test homebrew-release
-    needs: changes
-    if: needs.changes.outputs.homebrew-release == 'true'
-    uses: ./.github/workflows/test-homebrew-release.yaml
-
-  test-go-release:
-    name: Test go-release
-    needs: changes
-    if: needs.changes.outputs.go-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-go-release.yaml
-
-  test-node-release:
-    name: Test node-release
-    needs: changes
-    if: needs.changes.outputs.node-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-node-release.yaml
-
-  test-rust-release:
-    name: Test rust-release
-    needs: changes
-    if: needs.changes.outputs.rust-release == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-rust-release.yaml
-
-  test-release-artifacts:
-    name: Test release-artifacts
-    needs: changes
-    if: needs.changes.outputs.release-artifacts == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-release-artifacts.yaml
-
-  test-go-module-provenance:
-    name: Test go-module-provenance
-    needs: changes
-    if: needs.changes.outputs.go-module-provenance == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-      pull-requests: read
-      checks: read
-      statuses: read
-    uses: ./.github/workflows/test-go-module-provenance.yaml
 
   test-lint:
     name: Test lint
     needs: changes
-    if: needs.changes.outputs.lint == 'true'
+    if: fromJSON(needs.changes.outputs.areas).lint
     uses: ./.github/workflows/test-lint.yaml
-
-  test-build-inputs:
-    name: Test build-inputs
-    needs: changes
-    if: needs.changes.outputs.build-inputs == 'true'
-    uses: ./.github/workflows/test-build-inputs.yaml
-
-  test-run-tool:
-    name: Test run-tool
-    needs: changes
-    if: needs.changes.outputs.run-tool == 'true'
-    uses: ./.github/workflows/test-run-tool.yaml
-
-  test-tool-cache:
-    name: Test tool-cache
-    needs: changes
-    if: needs.changes.outputs.tool-cache == 'true'
-    uses: ./.github/workflows/test-tool-cache.yaml
-
-  test-self-checkout:
-    name: Test self-checkout
-    needs: changes
-    if: needs.changes.outputs.self-checkout == 'true'
-    uses: ./.github/workflows/test-self-checkout.yaml
-
-  test-sbom:
-    name: Test sbom
-    needs: changes
-    if: needs.changes.outputs.sbom == 'true'
-    uses: ./.github/workflows/test-sbom.yaml
-
-  test-vuln-scan:
-    name: Test vuln-scan
-    needs: changes
-    if: needs.changes.outputs.vuln-scan == 'true'
-    uses: ./.github/workflows/test-vuln-scan.yaml
-
   ci-gate:
     name: ci-gate
     if: always()
@@ -404,49 +172,37 @@ jobs:
       - changes
       - lint
       - actionlint
-      - test-actionlint
       - checks
       - test
       - conventional-commits
       - renovate-config
       - test-conventional-commits
-      - test-go-ci
-      - test-node-ci
-      - test-node-setup
+      - test-actionlint
       - test-api-budget
-      - test-pr-comment
       - test-release-please
+      - test-pr-comment
       - test-pr-labeler
-      - test-lint
-      - test-go-module-provenance
-      - test-go-release
-      - test-node-release
-      - test-rust-release
-      - test-release-artifacts
-      - test-oci-publish
-      - test-homebrew-release
       - test-pr-size
       - test-wait-for-checks
       - test-helm-lint
-      - test-rust-ci
-      - test-rust-setup
-      - test-attest
-      - test-evidence
-      - test-verify-attestation
-      - test-verify-attestations
-      - test-build-inputs
-      - test-run-tool
-      - test-tool-cache
-      - test-self-checkout
-      - test-sbom
-      - test-vuln-scan
+      - test-lint
     runs-on: ubicloud-standard-2
-    timeout-minutes: 5
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Every job succeeded or was skipped by change detection
+      - name: Every job of this workflow succeeded or was skipped
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: scripts/ci-gate.sh <<<"$NEEDS"
+      - name: Every shard workflow succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: scripts/shard-gate.sh

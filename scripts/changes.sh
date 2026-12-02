@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Print "<area>=true|false" for every area in ci/areas.tsv, from the files changed between two commits.
+# Print "<area>=true|false" for every area in ci/areas.tsv, then areas=<JSON object of the same>, from the files
+# changed between two commits.
 # A change to the "shared" area, or an empty/zero base, turns every area on.
 set -euo pipefail
 
@@ -65,9 +66,13 @@ main() {
   if [[ ${result[${SHARED_AREA}]:-false} == true ]]; then
     for area in "${!result[@]}"; do result[${area}]=true; done
   fi
+  local json='{}'
   while IFS= read -r area; do
     echo "${area}=${result[${area}]}"
+    json=$(jq -c --arg a "${area}" --argjson v "${result[${area}]}" '. + {($a): $v}' <<<"${json}")
   done < <(read_areas)
+  # One output carrying every area, so a workflow reads fromJSON(needs.changes.outputs.areas).<area>.
+  echo "areas=${json}"
 }
 
 main "$@"

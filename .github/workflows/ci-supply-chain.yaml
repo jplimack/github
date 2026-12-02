@@ -1,0 +1,136 @@
+name: CI supply chain
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-supply-chain-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    outputs:
+      areas: ${{ steps.areas.outputs.areas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: areas
+        run: scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+
+  test-attest:
+    name: Test attest
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).attest && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-attest.yaml
+
+  test-evidence:
+    name: Test evidence
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).evidence
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-evidence.yaml
+
+  test-verify-attestation:
+    name: Test verify-attestation
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).verify-attestation
+    uses: ./.github/workflows/test-verify-attestation.yaml
+
+  test-verify-attestations:
+    name: Test verify-attestations
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).verify-attestations
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test-verify-attestations.yaml
+
+  test-oci-publish:
+    name: Test oci-publish
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).oci-publish && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-oci-publish.yaml
+
+  test-homebrew-release:
+    name: Test homebrew-release
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).homebrew-release
+    uses: ./.github/workflows/test-homebrew-release.yaml
+
+  test-release-artifacts:
+    name: Test release-artifacts
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).release-artifacts && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/test-release-artifacts.yaml
+
+  test-build-inputs:
+    name: Test build-inputs
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).build-inputs
+    uses: ./.github/workflows/test-build-inputs.yaml
+
+  test-run-tool:
+    name: Test run-tool
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).run-tool
+    uses: ./.github/workflows/test-run-tool.yaml
+
+  test-tool-cache:
+    name: Test tool-cache
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).tool-cache
+    uses: ./.github/workflows/test-tool-cache.yaml
+
+  test-self-checkout:
+    name: Test self-checkout
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).self-checkout
+    uses: ./.github/workflows/test-self-checkout.yaml
+
+  test-sbom:
+    name: Test sbom
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).sbom
+    uses: ./.github/workflows/test-sbom.yaml
+
+  test-vuln-scan:
+    name: Test vuln-scan
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).vuln-scan
+    uses: ./.github/workflows/test-vuln-scan.yaml

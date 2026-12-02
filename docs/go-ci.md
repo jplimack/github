@@ -34,6 +34,7 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `golangci-lint-args` | empty | Extra golangci-lint arguments. |
 | `govulncheck-version` | pinned | govulncheck version. Renovate keeps the default current. |
 | `govulncheck-args` | empty | Extra govulncheck arguments, space separated, placed before `./...`. For example `-scan package` for a module whose source govulncheck cannot yet type-check. |
+| `vuln-command` | empty | Shell command that replaces govulncheck in the vulnerability stage, for example `make vuln-check` for a project that filters findings through an allowlist file. Its exit code decides the stage. `govulncheck-version` and `govulncheck-args` are then unused. |
 | `setup-command` | empty | Shell command run in `working-directory` after checkout and toolchain setup in **every** job (lint, test, fuzz, integration, e2e, vuln), for example `make proto-generate` when the build needs generated code. |
 | `coverage-package-min` | empty | Per-package minimums, one `<package regexp>=<percent>` per line; see [Per-package coverage](#per-package-coverage). |
 | `test-env` | empty | `KEY=VALUE` lines exported for the test stage, for example `DB_URL=...`. |

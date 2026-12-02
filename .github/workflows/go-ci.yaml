@@ -139,6 +139,10 @@ on:
         description: Extra arguments for govulncheck, space separated, for example "-scan package".
         type: string
         default: ''
+      vuln-command:
+        description: Shell command that replaces govulncheck in the vulnerability stage, for example "make vuln-check" when a project filters findings through an allowlist. It runs in working-directory; govulncheck-version and govulncheck-args are then unused.
+        type: string
+        default: ''
       postgres-image:
         description: Postgres image, for example postgres:17-alpine. When set, the test and integration stages start it on localhost:5432 before they run. Empty starts nothing.
         type: string
@@ -441,6 +445,7 @@ jobs:
         env:
           GO_CI_GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
           GO_CI_GOVULNCHECK_ARGS: ${{ inputs.govulncheck-args }}
+          GO_CI_VULN_COMMAND: ${{ inputs.vuln-command }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" vuln
 

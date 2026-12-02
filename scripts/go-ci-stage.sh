@@ -12,7 +12,7 @@ readonly DEFAULT_PACKAGES=./...
 readonly COVERAGE_FILE=coverage.out
 
 usage() {
-  echo 'usage: go-ci-stage.sh test|fuzz|integration|e2e|vuln|postgres' >&2
+  echo 'usage: go-ci-stage.sh test|fuzz|integration|e2e|vuln|postgres|corpus-digest' >&2
 }
 
 
@@ -104,6 +104,20 @@ stage_fuzz() {
   echo "fuzzed ${found} target(s)"
 }
 
+# stage_corpus_digest prints a short digest of the fuzz corpus directory (paths and contents), or `empty`
+# when there is nothing in it. The fuzz cache is keyed on it.
+stage_corpus_digest() {
+  local dir=${GO_CI_FUZZ_CORPUS_DIR:?GO_CI_FUZZ_CORPUS_DIR is required} files
+  files=$(find "${dir}" -type f 2>/dev/null | LC_ALL=C sort || true)
+  if [[ -z ${files} ]]; then
+    echo empty
+    return 0
+  fi
+  local -a sum=(sha256sum)
+  command -v sha256sum >/dev/null 2>&1 || sum=(shasum -a 256)
+  (cd "${dir}" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 "${sum[@]}") | "${sum[@]}" | cut -c1-16
+}
+
 stage_integration() {
   if [[ -n ${GO_CI_COMPOSE_FILE:-} ]]; then
     docker compose -f "${GO_CI_COMPOSE_FILE}" up -d --wait
@@ -179,6 +193,7 @@ main() {
   fi
   case $1 in
     test | fuzz | integration | e2e | vuln | postgres) "stage_$1" ;;
+    corpus-digest) stage_corpus_digest ;;
     *)
       usage
       return 1

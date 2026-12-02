@@ -78,6 +78,24 @@ assert_contains 'vuln-command output is shown' "${OUT}" 'checked'
 assert_status 'a failing vuln-command fails the stage with its own exit code' 3 env GO_CI_VULN_COMMAND='exit 3' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"
 assert_status 'vuln-command runs in the module directory' 0 env GO_CI_VULN_COMMAND='test -f go.mod' bash -c "cd '${HERE}/${GOOD}' && '${STAGE}' vuln"
 
+CORPUS=$(mktemp -d)
+digest() { env GO_CI_FUZZ_CORPUS_DIR="$1" "${STAGE}" corpus-digest; }
+assert_status 'a missing corpus has the digest empty' 0 digest "${CORPUS}/none"
+assert_eq 'which is empty' empty "${OUT}"
+assert_status 'an empty corpus directory is empty too' 0 digest "${CORPUS}"
+assert_eq 'also empty' empty "${OUT}"
+mkdir -p "${CORPUS}/FuzzA"
+echo seed1 >"${CORPUS}/FuzzA/one"
+assert_status 'a corpus has a digest' 0 digest "${CORPUS}"
+first=${OUT}
+assert_eq 'a corpus has a 16 character digest' 16 "${#first}"
+assert_status 'it is computed again' 0 digest "${CORPUS}"
+assert_eq 'the digest is stable' "${first}" "${OUT}"
+echo seed2 >"${CORPUS}/FuzzA/two"
+assert_status 'the corpus grew' 0 digest "${CORPUS}"
+assert_eq 'a new corpus entry changes the digest, so the cache is saved' yes "$([[ ${OUT} != "${first}" ]] && echo yes || echo no)"
+rm -rf "${CORPUS}"
+
 assert_status 'unknown stage is rejected' 1 "${STAGE}" nonsense
 
 echo "pretty test output"

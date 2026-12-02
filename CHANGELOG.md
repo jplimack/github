@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.9.0](https://github.com/tx0tx/github/compare/v2.8.0...v2.9.0) (2026-12-02)
+
+
+### Features
+
+* add make-targets to node-ci ([ad9d276](https://github.com/tx0tx/github/commit/ad9d276ae36c466da2f4c659373bdeb8f283b687))
+* add postgres-setup-command to go-ci ([18f1d20](https://github.com/tx0tx/github/commit/18f1d20356d3618715fb50fe6e3664709775f0a0))
+* **release-please:** add releases-created and paths-released outputs ([4e4e08b](https://github.com/tx0tx/github/commit/4e4e08bf73681f53f6388d5c103657ab80d37d7e))
+
+
+### Bug Fixes
+
+* bump pnpm and the sbom fixture's lodash, and ignore the deliberately vulnerable fixture in OSV-Scanner ([344d61d](https://github.com/tx0tx/github/commit/344d61d2e57fc8c2aac9dc67463e2f95992eda7e))
+
 ## [2.8.0](https://github.com/tx0tx/github/compare/v2.7.0...v2.8.0) (2026-12-02)
 
 

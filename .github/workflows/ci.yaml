@@ -113,6 +113,12 @@ jobs:
       actions: read
     uses: ./.github/workflows/test-codeql.yaml
 
+  test-ci-gate:
+    name: Test ci-gate
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).ci-gate
+    uses: ./.github/workflows/test-ci-gate.yaml
+
   test-actionlint:
     name: Test actionlint
     needs: changes
@@ -198,6 +204,7 @@ jobs:
       - renovate-config
       - test-conventional-commits
       - test-dependency-review
+      - test-ci-gate
       - test-actionlint
       - test-api-budget
       - test-release-please
@@ -217,9 +224,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Every job of this workflow succeeded or was skipped
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: scripts/ci-gate.sh <<<"$NEEDS"
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: ${{ toJSON(needs) }}
+          detector: changes
       - name: Every shard workflow succeeded
         env:
           GH_TOKEN: ${{ github.token }}

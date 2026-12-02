@@ -1,0 +1,54 @@
+name: Test ci-gate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: the ci-gate action passes and fails as documented
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Succeeded and skipped jobs pass
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: '{"a":{"result":"success"},"b":{"result":"skipped"}}'
+      - name: A passing change detector is accepted
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: '{"changes":{"result":"success"},"t":{"result":"skipped"}}'
+          detector: changes
+      - id: failed
+        name: A failed job fails the gate
+        continue-on-error: true
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: '{"a":{"result":"success"},"b":{"result":"failure"}}'
+      - id: cancelled
+        name: A cancelled job fails the gate
+        continue-on-error: true
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: '{"a":{"result":"cancelled"}}'
+      - id: detector
+        name: A broken change detector fails the gate even when everything else was skipped
+        continue-on-error: true
+        uses: ./.github/actions/ci-gate
+        with:
+          needs: '{"changes":{"result":"failure"},"t":{"result":"skipped"}}'
+          detector: changes
+      - name: The failing cases failed
+        env:
+          FAILED: ${{ steps.failed.outcome }}
+          CANCELLED: ${{ steps.cancelled.outcome }}
+          DETECTOR: ${{ steps.detector.outcome }}
+        run: |
+          for outcome in "$FAILED" "$CANCELLED" "$DETECTOR"; do
+            [[ "$outcome" == failure ]] || { echo "expected the gate to fail, outcome was '$outcome'" >&2; exit 1; }
+          done

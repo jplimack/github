@@ -5,6 +5,10 @@ codeql	.github/workflows/codeql.yaml
 codeql	.github/workflows/test-codeql.yaml
 codeql	tests/codeql/*
 codeql	docs/codeql.md
+ci-gate	.github/actions/ci-gate/*
+ci-gate	.github/workflows/test-ci-gate.yaml
+ci-gate	tests/ci-gate/*
+ci-gate	docs/ci-gate.md
 api-budget	.github/actions/api-budget/*
 api-budget	.github/workflows/test-api-budget.yaml
 api-budget	tests/api-budget/*

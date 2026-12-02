@@ -30,7 +30,7 @@ To add an area: add lines to `ci/areas.tsv` and give the job the `if:` above in 
 
 `ci-gate` (a job of `ci.yaml`) is the only required status check. It has two steps.
 
-1. [`scripts/ci-gate.sh`](../scripts/ci-gate.sh) over the `needs` of `ci.yaml`'s own jobs: it passes when every job succeeded **or was skipped** and fails on a failed or cancelled job, or when `changes` itself did not succeed (a broken detector cannot make every test look skipped).
+1. The [`ci-gate`](ci-gate.md) action ([`scripts/ci-gate.sh`](../scripts/ci-gate.sh)) over the `needs` of `ci.yaml`'s own jobs, with `detector: changes`: it passes when every job succeeded **or was skipped** and fails on a failed or cancelled job, or when `changes` itself did not succeed (a broken detector cannot make every test look skipped).
 2. [`scripts/shard-gate.sh`](../scripts/shard-gate.sh) for the shards. It lists the shard workflows from the checked-out `.github/workflows/ci-*.yaml`, reads the workflow runs for this commit and event in one API call per poll (15 to 60 seconds apart), and decides per shard from the newest run:
 
 | Shard run | Verdict |

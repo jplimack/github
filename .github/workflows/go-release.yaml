@@ -35,6 +35,10 @@ on:
         description: Linker flags. The default strips symbols.
         type: string
         default: -s -w
+      dry-run:
+        description: Build, package, scan, sign (as throwaway attestations, like attest-mode test) and verify, but never attach anything to a release. upload is ignored. Use it on pull requests to prove the release works before tagging.
+        type: boolean
+        default: false
       tag:
         description: Release tag to attach the archives to. Needed only with upload.
         type: string
@@ -148,12 +152,16 @@ jobs:
           dist: dist
           source: ${{ inputs.working-directory }}
           tag: ${{ inputs.tag }}
-          upload: ${{ inputs.upload }}
-          mode: ${{ inputs.attest-mode }}
+          upload: ${{ inputs.upload && !inputs.dry-run }}
+          mode: ${{ inputs.dry-run && 'test' || inputs.attest-mode }}
           backends: ${{ inputs.backends }}
           fail-on-severity: ${{ inputs.fail-on-severity }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}
+      - name: Say that nothing was published
+        if: inputs.dry-run
+        run: |
+          echo "Dry run: the archives were built, signed and verified, and nothing was attached to a release." >> "$GITHUB_STEP_SUMMARY"
       - id: list
         run: |
           {

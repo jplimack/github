@@ -27,6 +27,10 @@ on:
         description: Directory, relative to working-directory, where pack-command leaves its *.tgz files. Only the tarballs there are signed and published, byte for byte.
         type: string
         default: dist
+      dry-run:
+        description: Pack, scan, sign (as throwaway attestations, like attest-mode test) and verify, but never attach to a release or publish. upload and publish are ignored. Use it on pull requests to prove the release works before tagging.
+        type: boolean
+        default: false
       publish:
         description: Publish every tarball to the registry after it has been signed and verified, with the same bytes that were signed.
         type: boolean
@@ -144,6 +148,10 @@ jobs:
         with:
           name: dist-npm
           path: dist
+      - name: Say that nothing was published
+        if: inputs.dry-run
+        run: |
+          echo "Dry run: the tarballs were packed, signed and verified, and nothing was attached or published." >> "$GITHUB_STEP_SUMMARY"
       - id: list
         run: |
           names=$(find dist -maxdepth 1 -name '*.tgz' -exec basename {} \; | sort)
@@ -154,14 +162,14 @@ jobs:
           dist: dist
           source: ${{ inputs.working-directory }}
           tag: ${{ inputs.tag }}
-          upload: ${{ inputs.upload }}
-          mode: ${{ inputs.attest-mode }}
+          upload: ${{ inputs.upload && !inputs.dry-run }}
+          mode: ${{ inputs.dry-run && 'test' || inputs.attest-mode }}
           backends: ${{ inputs.backends }}
           fail-on-severity: ${{ inputs.fail-on-severity }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}
       - name: Publish the signed tarballs
-        if: inputs.publish
+        if: inputs.publish && !inputs.dry-run
         env:
           DIST: dist
           REGISTRY: ${{ inputs.registry }}

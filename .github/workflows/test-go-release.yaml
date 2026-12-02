@@ -47,9 +47,33 @@ jobs:
       fail-on-severity: none
       attest-mode: test
 
+  dry-run:
+    name: a dry run signs but never uploads
+    uses: ./.github/workflows/go-release.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    with:
+      runs-on: ubicloud-standard-2
+      working-directory: tests/go-ci/fixture
+      binary-name: dryrun
+      version: 0.0.0-ci
+      targets: '["linux/amd64"]'
+      fail-on-severity: none
+      # Without dry-run, upload to a release that does not exist would fail this job, and production mode would
+      # refuse to sign a pull request.
+      dry-run: true
+      upload: true
+      tag: v0.0.0-dry-run
+      attest-mode: production
+
   results:
     name: both archives were produced
-    needs: [release, setup-command]
+    needs: [release, setup-command, dry-run]
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     steps:

@@ -3,7 +3,7 @@ id: D-004
 title: Make jplimack/github public or private, and under which license?
 type: decision
 state: answered
-answer: "A: public, MIT (assumed from the recommendation; the repo was already public)"
+answer: "B: public, Apache-2.0 with a NOTICE crediting Jake Plimack (user decision 2026-12-01; replaces the earlier assumed A: MIT)"
 who: user
 blocks: [T-0001]
 ---

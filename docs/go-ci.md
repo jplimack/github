@@ -39,6 +39,7 @@ Shared inputs (`runs-on`, `working-directory`, `lint`, `test`, `vuln`, `coverage
 | `coverage-package-min` | empty | Per-package minimums, one `<package regexp>=<percent>` per line; see [Per-package coverage](#per-package-coverage). |
 | `test-env` | empty | `KEY=VALUE` lines exported for the test stage, for example `DB_URL=...`. |
 | `postgres-image` | empty | For example `postgres:17-alpine`. When set, the test and integration jobs start it on `localhost:5432` and wait until it is ready; see [Postgres](#postgres). |
+| `postgres-setup-command` | empty | Shell command run once postgres accepts connections, in the test and integration jobs, for example `compose/initdb/10-app-role.sh`. See [Postgres](#postgres). |
 | `postgres-user`, `postgres-password`, `postgres-db` | `postgres` | `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` of that container. Test credentials, not secrets. |
 | `race` | `true` | Run tests with `-race`. |
 | `go-test-flags` | empty | Extra `go test` flags, space separated. |
@@ -85,7 +86,17 @@ with:
     DB_URL=postgres://app:app@localhost:5432/app?sslmode=disable
 ```
 
-It needs a runner with Docker (GitHub-hosted Ubuntu and Ubicloud have it).
+`postgres-setup-command` runs once the container is ready, in the same two jobs, in `working-directory`. The container's `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, and the libpq variables `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`, point at it, and `test-env` (`integration-env` in the integration job) is exported on top, so a script written for `docker-entrypoint-initdb.d` runs unchanged:
+
+```yaml
+with:
+  postgres-image: postgres:17-alpine
+  postgres-setup-command: compose/initdb/10-app-role.sh   # needs psql on the runner
+  test-env: |
+    CHARLOTTE_DB_APP_PASSWORD=app
+```
+
+A failing command fails the job. It needs a runner with Docker (GitHub-hosted Ubuntu and Ubicloud have it).
 
 ## Pretty test output
 

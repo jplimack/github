@@ -159,6 +159,10 @@ on:
         description: POSTGRES_DB of the container.
         type: string
         default: postgres
+      postgres-setup-command:
+        description: 'Shell command run once the postgres container accepts connections, in the test and integration jobs, for example "compose/initdb/10-app-role.sh" to create a role. POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB and the libpq variables PGHOST, PGPORT, PGUSER, PGPASSWORD and PGDATABASE point at the container, and test-env (integration-env in the integration job) is exported too. Needs postgres-image.'
+        type: string
+        default: ''
     outputs:
       lint-result:
         description: Result of the lint stage (success, failure, cancelled or skipped).
@@ -248,6 +252,8 @@ jobs:
           GO_CI_POSTGRES_USER: ${{ inputs.postgres-user }}
           GO_CI_POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
           GO_CI_POSTGRES_DB: ${{ inputs.postgres-db }}
+          GO_CI_POSTGRES_SETUP: ${{ inputs.postgres-setup-command }}
+          GO_CI_STAGE_ENV: ${{ inputs.test-env }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" postgres
       - name: Run tests
@@ -365,6 +371,8 @@ jobs:
           GO_CI_POSTGRES_USER: ${{ inputs.postgres-user }}
           GO_CI_POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
           GO_CI_POSTGRES_DB: ${{ inputs.postgres-db }}
+          GO_CI_POSTGRES_SETUP: ${{ inputs.postgres-setup-command }}
+          GO_CI_STAGE_ENV: ${{ inputs.integration-env }}
           STAGE_SCRIPT: ${{ github.workspace }}/.jp/scripts/go-ci-stage.sh
         run: bash "$STAGE_SCRIPT" postgres
       - name: Run integration tests

@@ -1,0 +1,33 @@
+name: Dependency review
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label. Callers on Ubicloud pass for example ubicloud-standard-2.
+        type: string
+        default: ubuntu-latest
+      fail-on-severity:
+        description: Lowest vulnerability severity that fails the check on a newly added dependency version (low, moderate, high or critical).
+        type: string
+        default: high
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Dependency review
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          comment-summary-in-pr: on-failure

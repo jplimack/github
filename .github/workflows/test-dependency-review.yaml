@@ -1,0 +1,18 @@
+name: Test dependency-review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: reviews the dependencies of this pull request
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/dependency-review.yaml
+    with:
+      runs-on: ubicloud-standard-2
+      fail-on-severity: high

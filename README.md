@@ -23,6 +23,7 @@ jobs:
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
 | codeql | Reusable workflow | [docs/codeql.md](docs/codeql.md) |
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
+| dependency-review | Reusable workflow | [docs/dependency-review.md](docs/dependency-review.md) |
 | release-please | Reusable workflow | [docs/release-please.md](docs/release-please.md) |
 | go-ci | Reusable workflow | [docs/go-ci.md](docs/go-ci.md) |
 | node-ci | Reusable workflow | [docs/node-ci.md](docs/node-ci.md) |

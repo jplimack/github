@@ -85,6 +85,15 @@ jobs:
           persist-credentials: false
       - run: make validate-renovate
 
+  # Pull requests only, and the repository's own dependency review as well as the test of the workflow.
+  test-dependency-review:
+    name: Test dependency-review
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test-dependency-review.yaml
+
   test-conventional-commits:
     name: Test conventional-commits
     needs: changes
@@ -189,6 +198,7 @@ jobs:
       - conventional-commits
       - renovate-config
       - test-conventional-commits
+      - test-dependency-review
       - test-actionlint
       - test-api-budget
       - test-release-please

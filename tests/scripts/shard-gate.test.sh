@@ -81,4 +81,6 @@ assert_status "workflows that are not shards are ignored" 0 gate
 rm -f "${WORK}/wf/ci-go.yaml" "${WORK}/wf/ci-node.yaml"
 assert_status "no shard files is an error, not a pass" 1 gate
 
+assert_contains 'a shard that never starts is waited for 15 minutes by default' "$(cat "${GATE}")" 'TIMEOUT:-900'
+
 finish

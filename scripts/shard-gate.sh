@@ -7,7 +7,7 @@
 # GitHub refuses to start shows up as a run concluding startup_failure, which fails at once. A shard whose
 # jobs were all skipped by change detection still succeeds, because each shard always runs its `changes` job.
 #   env: REPO owner/name, SHA head commit of the run, EVENT pull_request|push, GH_TOKEN,
-#        WORKFLOWS_DIR (.github/workflows), TIMEOUT seconds (2400), MIN_INTERVAL (15), MAX_INTERVAL (60), GH_BIN (gh)
+#        WORKFLOWS_DIR (.github/workflows), TIMEOUT seconds (900), MIN_INTERVAL (15), MAX_INTERVAL (60), GH_BIN (gh)
 set -euo pipefail
 
 # shard_paths prints the workflow path of every shard, one per line.
@@ -35,7 +35,7 @@ verdicts() {
 
 main() {
   : "${REPO:?REPO is required}" "${SHA:?SHA is required}" "${EVENT:?EVENT is required}"
-  local timeout=${TIMEOUT:-2400} interval=${MIN_INTERVAL:-15} max=${MAX_INTERVAL:-60}
+  local timeout=${TIMEOUT:-900} interval=${MIN_INTERVAL:-15} max=${MAX_INTERVAL:-60}
   local start=$SECONDS paths runs lines bad waiting
   paths=$(shard_paths | jq -R . | jq -sc .)
   if [[ ${paths} == '[]' ]]; then

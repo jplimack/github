@@ -39,8 +39,12 @@ assert_eq "yamllint keeps the repo's own config" "-f parsable " "$(args yamllint
 assert_eq "yamllint with a config input" "-f parsable -c ./y.yml " "$(LINT_CONFIG_YAMLLINT=y.yml args yamllint "${TMP}")"
 assert_eq "editorconfig-checker config" "-no-color -config ./ec " "$(LINT_CONFIG_EDITORCONFIG_CHECKER=ec args editorconfig-checker .)"
 assert_eq "hadolint default" "--no-color " "$(args hadolint .)"
-assert_eq "gitleaks history range" "git --no-banner --no-color --redact --verbose --log-opts=a..b . " "$(args gitleaks . true a..b)"
-assert_eq "gitleaks tree scan" "dir --no-banner --no-color --redact --verbose --config ./g.toml . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks . false)"
+assert_eq "gitleaks history range" "git --no-banner --no-color --redact --verbose --log-opts=a..b . " "$(args gitleaks . a..b)"
+assert_eq "gitleaks tree scan" "dir --no-banner --no-color --redact --verbose --config ./g.toml . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks .)"
+assert_eq "gitleaks with a range and a config" "git --no-banner --no-color --redact --verbose --config ./g.toml --log-opts=a..b . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks . a..b)"
+assert_eq "an empty range is a tree scan, as the workflow passes it outside pull requests" "dir --no-banner --no-color --redact --verbose . " "$(args gitleaks . "")"
+# The workflow must hand the range to args as its third argument; a different position once made gitleaks always scan the tree.
+assert_contains "lint.yaml passes the range as the third argument of args" "$(cat "${HERE}/../../.github/workflows/lint.yaml")" 'lint-tool.sh args "$LINTER" "$WORKDIR" "$range"'
 
 
 echo "files"

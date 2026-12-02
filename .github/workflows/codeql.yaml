@@ -33,7 +33,7 @@ jobs:
           BUILD_MODE: ${{ inputs.build-mode }}
         run: |
           [[ "$BUILD_MODE" == none || "$BUILD_MODE" == autobuild ]] || { echo "build-mode must be none or autobuild, got $BUILD_MODE" >&2; exit 1; }
-          languages=$(jq -cn --arg l "$LANGUAGES" '$l | split(",") | map(gsub("\s"; "")) | map(select(. != ""))')
+          languages=$(jq -cn --arg l "$LANGUAGES" '$l | split(",") | map(gsub(" "; "")) | map(select(. != ""))')
           [[ "$languages" != '[]' ]] || { echo "languages is empty" >&2; exit 1; }
           echo "languages=$languages" >> "$GITHUB_OUTPUT"
 

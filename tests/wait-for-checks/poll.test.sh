@@ -70,6 +70,10 @@ page false "" "$(check a COMPLETED '"FAILURE"' 1)" "$(check b COMPLETED '"SUCCES
 EXCLUDE=a SETTLE=0 assert_status "an excluded failure is ignored" 0 run "${WAIT}"
 
 reset
+page false "" "$(check a COMPLETED '"FAILURE"' 1)" "$(check b COMPLETED '"SUCCESS"' 2)" >"${TMP}/pages/1.json"
+INCLUDE=b SETTLE=0 assert_status "include waits only for the named check" 0 run "${WAIT}"
+
+reset
 page false "" "$(check a COMPLETED '"SUCCESS"' 1)" >"${TMP}/pages/1.json"
 MODE=evaluate assert_status "evaluate mode passes on success without waiting" 0 run "${WAIT}"
 reset

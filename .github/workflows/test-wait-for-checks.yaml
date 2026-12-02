@@ -7,8 +7,16 @@ permissions:
   contents: read
 
 jobs:
+  fixture:
+    name: the fixture sibling
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      # A sibling that is still running when the wait starts, so the poll loop is exercised.
+      - run: sleep 20
+
   wait:
-    name: waits for the sibling jobs of this run
+    name: waits for the fixture sibling only
     uses: ./.github/workflows/wait-for-checks.yaml
     permissions:
       contents: read
@@ -18,8 +26,7 @@ jobs:
     with:
       runs-on: ubicloud-standard-2
       include-own-run: true
-      exclude: |
-        Test wait-for-checks*
-        ci-gate
-      settle-seconds: 15
-      timeout-seconds: 1500
+      include: Test wait-for-checks / the fixture sibling
+      expect: Test wait-for-checks / the fixture sibling
+      settle-seconds: 5
+      timeout-seconds: 300

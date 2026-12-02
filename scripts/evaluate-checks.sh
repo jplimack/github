@@ -3,11 +3,12 @@
 # (a JSON array of CheckRun and StatusContext nodes). Prints one JSON object:
 #   {"result":"success|pending|failure","total":N,"pending":[...],"failed":[...],"missing":[...]}
 # A re-run supersedes the earlier run of the same check name. success, neutral and skipped count as ok.
-#   evaluate-checks.sh [--exclude GLOB]... [--expect GLOB]... [--own-run ID] [--min-checks N]
+#   evaluate-checks.sh [--include GLOB]... [--exclude GLOB]... [--expect GLOB]... [--own-run ID] [--min-checks N]
+# With --include only the checks matching a glob count; --exclude is applied after it.
 set -euo pipefail
 
 usage() {
-  sed -n '2,6p' "${BASH_SOURCE[0]}" >&2
+  sed -n '2,7p' "${BASH_SOURCE[0]}" >&2
 }
 
 # glob_to_regex turns a shell glob (* and ?) into an anchored regular expression.
@@ -35,10 +36,11 @@ regex_array() {
 }
 
 main() {
-  local -a excludes=() expects=()
+  local -a includes=() excludes=() expects=()
   local own_run=0 min_checks=1
   while [[ $# -gt 0 ]]; do
     case $1 in
+      --include) includes+=("${2:?--include needs a value}"); shift 2 ;;
       --exclude) excludes+=("${2:?--exclude needs a value}"); shift 2 ;;
       --expect) expects+=("${2:?--expect needs a value}"); shift 2 ;;
       --own-run) own_run=${2:?--own-run needs a value}; shift 2 ;;
@@ -49,11 +51,12 @@ main() {
   done
   [[ ${min_checks} =~ ^[0-9]+$ && ${own_run} =~ ^[0-9]+$ ]] || { echo "error: --min-checks and --own-run must be numbers" >&2; return 2; }
 
-  local excl_json expect_json
+  local incl_json excl_json expect_json
+  incl_json=$(regex_array "${includes[@]+"${includes[@]}"}")
   excl_json=$(regex_array "${excludes[@]+"${excludes[@]}"}")
   expect_json=$(regex_array "${expects[@]+"${expects[@]}"}")
 
-  jq --argjson excl "${excl_json}" --argjson expect "${expect_json}" --argjson own "${own_run}" --argjson min "${min_checks}" '
+  jq --argjson incl "${incl_json}" --argjson excl "${excl_json}" --argjson expect "${expect_json}" --argjson own "${own_run}" --argjson min "${min_checks}" '
     def state:
       if .kind == "check" then
         (if .status != "COMPLETED" then "pending"
@@ -72,6 +75,7 @@ main() {
       run: (.checkSuite.workflowRun.databaseId // 0)
     })
     | map(select($own == 0 or .run != $own))
+    | map(select(($incl | length) == 0 or (.name as $n | ($incl | map(. as $re | $n | test($re)) | any))))
     | map(select(.name as $n | ($excl | map(. as $re | $n | test($re)) | any) | not))
     | group_by(.name) | map(max_by(.id))
     | map(. + {verdict: state}) as $checks

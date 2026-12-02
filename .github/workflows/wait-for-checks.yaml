@@ -11,6 +11,10 @@ on:
         description: Commit to wait on. Empty uses the pull request head, else the commit that triggered the run.
         type: string
         default: ''
+      include:
+        description: Wait only for checks whose name matches one of these globs (* and ?), one per line. Empty waits for every check. exclude is applied after it.
+        type: string
+        default: ''
       exclude:
         description: Check names to ignore, one glob per line (* and ?). This workflow's own run is always ignored unless include-own-run is true.
         type: string
@@ -87,6 +91,7 @@ jobs:
           SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode }}
+          INCLUDE: ${{ inputs.include }}
           EXCLUDE: ${{ inputs.exclude }}
           EXPECT: ${{ inputs.expect }}
           MIN_CHECKS: ${{ inputs.min-checks }}

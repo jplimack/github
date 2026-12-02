@@ -30,6 +30,7 @@ jobs:
 |---|---|---|---|
 | `runs-on` | input | `ubuntu-latest` | Runner label. |
 | `sha` | input | PR head, else the run's commit | Commit to wait on. |
+| `include` | input | empty | Wait only for checks matching these globs, one per line. Empty waits for every check. `exclude` is applied after it. |
 | `exclude` | input | empty | Check-name globs to ignore, one per line. |
 | `expect` | input | empty | Globs that must appear first, for workflows not yet queued. |
 | `include-own-run` | input | `false` | Also wait on the calling run's other jobs. |
@@ -53,4 +54,4 @@ One GraphQL call per poll (a second only when there are more than 100 checks), w
 
 ## How it is tested
 
-`tests/wait-for-checks/test.sh` covers the decision rules (30 assertions: reruns, exclusions, self-exclusion, expectations, statuses). `tests/wait-for-checks/poll.test.sh` runs the real loop against a fake `gh` (pending then success, fail fast, timeout, pagination, evaluate mode). [`test-wait-for-checks.yaml`](../.github/workflows/test-wait-for-checks.yaml) waits on the real sibling jobs of the CI run.
+`tests/wait-for-checks/test.sh` covers the decision rules (30 assertions: reruns, exclusions, self-exclusion, expectations, statuses). `tests/wait-for-checks/poll.test.sh` runs the real loop against a fake `gh` (pending then success, fail fast, timeout, pagination, evaluate mode). [`test-wait-for-checks.yaml`](../.github/workflows/test-wait-for-checks.yaml) waits, with `include`, for one fixture sibling job of its own run that sleeps 20 seconds, so it holds a runner for about a minute instead of waiting for the whole CI run.

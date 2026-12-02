@@ -12,7 +12,7 @@ GitHub refuses to start a workflow run that references more than 50 reusable wor
 | [`ci-go.yaml`](../.github/workflows/ci-go.yaml) | tests of go-ci, go-release, go-module-provenance | 6 |
 | [`ci-node.yaml`](../.github/workflows/ci-node.yaml) | tests of node-ci, node-setup, node-release | 5 |
 | [`ci-rust.yaml`](../.github/workflows/ci-rust.yaml) | tests of rust-ci, rust-setup, rust-release | 5 |
-| [`ci-supply-chain.yaml`](../.github/workflows/ci-supply-chain.yaml) | tests of attest, evidence, verify-attestation(s), oci-publish, homebrew-release, release-artifacts, build-inputs, run-tool, tool-cache, self-checkout, sbom, vuln-scan | 16 |
+| [`ci-supply-chain.yaml`](../.github/workflows/ci-supply-chain.yaml) | tests of attest, evidence, verify-attestation(s), oci-publish, homebrew-release, release-artifacts, build-inputs, run-tool, tool-cache, self-checkout, sbom, vuln-scan, scorecard | 18 |
 
 Cheap checks always run. A docs-only PR skips the language and action tests. A push to `main` runs everything. Put a new test job in the shard of its area; start a new `ci-<name>.yaml` (copy a small shard) when a shard nears the budget.
 

@@ -90,4 +90,4 @@ Reusable workflows default to `ubuntu-latest`. Pass `runs-on` to choose another 
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE). See also [NOTICE](NOTICE).

@@ -46,6 +46,7 @@ jobs:
 | sbom | Composite action | [docs/sbom.md](docs/sbom.md) |
 | self-checkout | Composite action | [docs/self-checkout.md](docs/self-checkout.md) |
 | vuln-scan | Composite action | [docs/vuln-scan.md](docs/vuln-scan.md) |
+| scorecard | Reusable workflow | [docs/scorecard.md](docs/scorecard.md) |
 
 ### Project
 

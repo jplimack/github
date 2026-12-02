@@ -17,5 +17,5 @@ The repository's own workflows ([`ci.yaml`](../.github/workflows/ci.yaml), [`rel
 
 ## Rules
 
-- A reusable workflow never hardcodes a runner; `make check-policy` fails if it does.
+- A reusable workflow never hardcodes a runner; `make check-policy` fails if it does. The one exception is [`scorecard`](scorecard.md), whose job must run on a literal GitHub-hosted `ubuntu-latest` label for the Scorecard API to accept published results.
 - Only a single label string is supported, not a label set.

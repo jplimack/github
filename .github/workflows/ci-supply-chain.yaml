@@ -134,3 +134,14 @@ jobs:
     needs: changes
     if: fromJSON(needs.changes.outputs.areas).vuln-scan
     uses: ./.github/workflows/test-vuln-scan.yaml
+
+  test-scorecard:
+    name: Test scorecard
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).scorecard
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+      actions: read
+    uses: ./.github/workflows/test-scorecard.yaml

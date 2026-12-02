@@ -44,7 +44,7 @@ assert_eq "gitleaks tree scan" "dir --no-banner --no-color --redact --verbose --
 assert_eq "gitleaks with a range and a config" "git --no-banner --no-color --redact --verbose --config ./g.toml --log-opts=a..b . " "$(LINT_CONFIG_GITLEAKS=g.toml args gitleaks . a..b)"
 assert_eq "an empty range is a tree scan, as the workflow passes it outside pull requests" "dir --no-banner --no-color --redact --verbose . " "$(args gitleaks . "")"
 # The workflow must hand the range to args as its third argument; a different position once made gitleaks always scan the tree.
-assert_contains "lint.yaml passes the range as the third argument of args" "$(cat "${HERE}/../../.github/workflows/lint.yaml")" 'lint-tool.sh args "$LINTER" "$WORKDIR" "$range"'
+# shellcheck disable=SC2016 # the needle is workflow text, not a shell expansionassert_contains "lint.yaml passes the range as the third argument of args" "$(cat "${HERE}/../../.github/workflows/lint.yaml")" 'lint-tool.sh args "$LINTER" "$WORKDIR" "$range"'
 
 
 echo "files"

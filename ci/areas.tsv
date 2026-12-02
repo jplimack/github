@@ -5,6 +5,10 @@ codeql	.github/workflows/codeql.yaml
 codeql	.github/workflows/test-codeql.yaml
 codeql	tests/codeql/*
 codeql	docs/codeql.md
+changes	.github/actions/changes/*
+changes	.github/workflows/test-changes.yaml
+changes	tests/changes/*
+changes	docs/changes.md
 api-budget	.github/actions/api-budget/*
 api-budget	.github/workflows/test-api-budget.yaml
 api-budget	tests/api-budget/*
@@ -145,3 +149,4 @@ shared	.github/workflows/ci-*.yaml
 scorecard	.github/workflows/scorecard.yaml
 scorecard	.github/workflows/test-scorecard.yaml
 scorecard	tests/scorecard/*
+shared	.github/actions/changes/*

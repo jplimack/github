@@ -17,14 +17,14 @@ jobs:
     runs-on: ubicloud-standard-2
     timeout-minutes: 5
     outputs:
-      areas: ${{ steps.areas.outputs.areas }}
+      areas: ${{ steps.detect.outputs.areas }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - id: areas
-        run: scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+      - id: detect
+        uses: ./.github/actions/changes
 
   lint:
     name: Lint
@@ -113,6 +113,12 @@ jobs:
       actions: read
     uses: ./.github/workflows/test-codeql.yaml
 
+  test-changes:
+    name: Test changes
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).changes
+    uses: ./.github/workflows/test-changes.yaml
+
   test-actionlint:
     name: Test actionlint
     needs: changes
@@ -198,6 +204,7 @@ jobs:
       - renovate-config
       - test-conventional-commits
       - test-dependency-review
+      - test-changes
       - test-actionlint
       - test-api-budget
       - test-release-please

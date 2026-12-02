@@ -1,0 +1,26 @@
+name: Test changes
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: the changes action reports every area
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        uses: ./.github/actions/changes
+      - name: The output is a JSON object with an entry for every area
+        env:
+          AREAS: ${{ steps.detect.outputs.areas }}
+        run: |
+          expected=$(cut -f1 ci/areas.tsv | grep -v '^#' | sort -u | jq -R . | jq -sc .)
+          jq -e --argjson expected "$expected" '(keys | sort) == $expected and all(.[]; type == "boolean")' <<<"$AREAS"

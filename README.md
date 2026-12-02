@@ -21,6 +21,7 @@ jobs:
 |---|---|---|
 | actionlint | Reusable workflow | [docs/actionlint.md](docs/actionlint.md) |
 | api-budget | Composite action | [docs/api-budget.md](docs/api-budget.md) |
+| changes | Composite action | [docs/changes.md](docs/changes.md) |
 | codeql | Reusable workflow | [docs/codeql.md](docs/codeql.md) |
 | conventional-commits | Reusable workflow | [docs/conventional-commits.md](docs/conventional-commits.md) |
 | dependency-review | Reusable workflow | [docs/dependency-review.md](docs/dependency-review.md) |

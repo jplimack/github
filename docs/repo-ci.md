@@ -22,7 +22,7 @@ Cheap checks always run. A docs-only PR skips the language and action tests. A p
 
 ## Change detection
 
-[`ci/areas.tsv`](../ci/areas.tsv) maps an area name to a path glob, one line per glob. `scripts/changes.sh <base> <head>` prints `<area>=true|false` for every area and a final `areas={...}` line with the same facts as one JSON object. Every workflow's `changes` job runs [`scripts/ci-changes.sh`](../scripts/ci-changes.sh), which picks the base and head from the event payload, and exposes `areas` as its only output. A job reads its area as `if: fromJSON(needs.changes.outputs.areas).<area>`. A change to the `shared` area (the Makefile, `scripts/**`, `ci.yaml` and the `ci-*.yaml` shards, the area map itself) turns every area on, as does an empty or all-zero base (a new branch) and a push.
+[`ci/areas.tsv`](../ci/areas.tsv) maps an area name to a path glob, one line per glob. `scripts/changes.sh <base> <head>` prints `<area>=true|false` for every area and a final `areas={...}` line with the same facts as one JSON object. Every workflow's `changes` job runs the [`changes`](changes.md) action, which runs [`scripts/ci-changes.sh`](../scripts/ci-changes.sh) to pick the base and head from the event payload, and exposes `areas` as its only output. A job reads its area as `if: fromJSON(needs.changes.outputs.areas).<area>`. A change to the `shared` area (the Makefile, `scripts/**`, `ci.yaml` and the `ci-*.yaml` shards, the area map itself) turns every area on, as does an empty or all-zero base (a new branch) and a push.
 
 To add an area: add lines to `ci/areas.tsv` and give the job the `if:` above in its shard. `make check-tests` fails if no CI job reads an area.
 

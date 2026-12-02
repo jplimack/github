@@ -1,0 +1,14 @@
+name: Changes
+description: Detect which areas of ci/areas.tsv a pull request or push touches, from the event payload. The repository must be checked out with full history (fetch-depth 0). Read an area as fromJSON(needs.<job>.outputs.areas).<area> in a job condition.
+outputs:
+  areas:
+    description: JSON object mapping every area to true or false. A change to the shared area, a push and a new branch turn every area on.
+    value: ${{ steps.areas.outputs.areas }}
+runs:
+  using: composite
+  steps:
+    - id: areas
+      shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/../../../scripts/ci-changes.sh
+      run: '"$SCRIPT" >> "$GITHUB_OUTPUT"'

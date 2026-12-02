@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.8.0](https://github.com/tx0tx/github/compare/v2.7.0...v2.8.0) (2026-12-02)
+
+
+### Features
+
+* add setup-command to go-release and oci-publish, and go-version-file to oci-publish ([163b3b3](https://github.com/tx0tx/github/commit/163b3b3d066173f62b6960c1981a5533959b673c))
+
+
+### Bug Fixes
+
+* keep the archives of two go-release calls in one run apart ([10d963f](https://github.com/tx0tx/github/commit/10d963f38ea864fcc36a612e2e0c77ee576920e8))
+
 ## [2.7.0](https://github.com/tx0tx/github/compare/v2.6.0...v2.7.0) (2026-12-02)
 
 

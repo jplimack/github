@@ -17,6 +17,14 @@ assert_status "a report with no results passes" 0 "${ACTION}/gate.sh" "${HERE}/e
 assert_status "an unknown severity name is rejected" 1 "${ACTION}/gate.sh" "${REPORT}" SEVERE
 assert_status "a missing report is rejected" 1 "${ACTION}/gate.sh" "${HERE}/nope.json" CRITICAL
 
+assert_status "findings lists the blocking finding" 0 "${ACTION}/findings.sh" "${REPORT}" CRITICAL
+assert_contains "findings row carries id, package, versions" "${OUT}" "| package-lock.json | CRITICAL | CVE-1 | a | 1 | 2 |"
+assert_eq "findings at CRITICAL lists only that finding" 3 "$(wc -l <<<"${OUT}" | tr -d ' ')"
+assert_status "findings at MEDIUM lists all three" 0 "${ACTION}/findings.sh" "${REPORT}" MEDIUM
+assert_contains "findings at MEDIUM includes a medium" "${OUT}" "CVE-2"
+assert_status "findings on a clean report is only the header" 0 "${ACTION}/findings.sh" "${HERE}/empty.json" LOW
+assert_status "findings on a missing report is rejected" 1 "${ACTION}/findings.sh" "${HERE}/nope.json" LOW
+
 assert_status "predicate builds" 0 "${ACTION}/predicate.sh" "${REPORT}" "${HERE}/db-metadata.json" "img@sha256:abc" v1 CRITICAL pkg
 assert_eq "predicate lists every finding" 3 "$(jq '.scanner.result | length' <<<"${OUT}")"
 assert_eq "predicate records the database date" "2026-11-29T06:00:00Z" "$(jq -r '.scanner.db.lastUpdate' <<<"${OUT}")"

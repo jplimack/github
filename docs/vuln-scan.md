@@ -15,7 +15,7 @@ File: [`.github/actions/vuln-scan`](../.github/actions/vuln-scan/action.yml)
     fail-on-severity: HIGH   # default CRITICAL; none reports without failing
 ```
 
-Every finding is always written to the reports first; the gate runs last, so a failing scan still leaves the evidence.
+Every finding is always written to the reports first; the gate runs last, so a failing scan still leaves the evidence. When the gate fails, the action prints every finding at or above the threshold (target, severity, id, package, installed, fixed, title) to the log and the step summary, and uploads `trivy.json` as a workflow artifact (`vuln-scan-<job>-<target hash>`, kept 7 days).
 
 ## Inputs and outputs
 

@@ -99,3 +99,36 @@ runs:
         OUT: ${{ inputs.output-dir }}
       run: |
         "$ACTION_PATH/gate.sh" "$OUT/trivy.json" "$THRESHOLD" > /dev/null
+    - name: Show the blocking findings
+      if: failure()
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TARGET: ${{ inputs.target }}
+        THRESHOLD: ${{ inputs.fail-on-severity }}
+        OUT: ${{ inputs.output-dir }}
+      run: |
+        [[ -f $OUT/trivy.json && $THRESHOLD != none ]] || exit 0
+        table=$("$ACTION_PATH/findings.sh" "$OUT/trivy.json" "$THRESHOLD") || exit 0
+        echo "Findings at or above $THRESHOLD in $TARGET:"
+        echo "$table"
+        {
+          echo "### Findings at or above $THRESHOLD in \`$TARGET\`"
+          echo "$table"
+        } >> "$GITHUB_STEP_SUMMARY"
+    - id: artifact-name
+      if: failure()
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        JOB: ${{ github.job }}
+      run: echo "name=vuln-scan-$JOB-$(printf %s "$TARGET" | sha256sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
+    - name: Keep the report for inspection
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ steps.artifact-name.outputs.name }}
+        path: ${{ inputs.output-dir }}/trivy.json
+        retention-days: 7
+        if-no-files-found: ignore
+        overwrite: true

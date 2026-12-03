@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/tx0tx/github/compare/v2.11.0...v2.11.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **vuln-scan:** leave the .jp self-checkout out of scans and SBOMs ([#85](https://github.com/tx0tx/github/issues/85)) ([2315969](https://github.com/tx0tx/github/commit/23159698f4f7af94a6d258d8b2fa3e36bb6fb4cb))
+
 ## [2.11.0](https://github.com/tx0tx/github/compare/v2.10.0...v2.11.0) (2026-12-03)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.2](https://github.com/tx0tx/github/compare/v2.11.1...v2.11.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **evidence:** do not feed a failed branch-rules response to jq ([#87](https://github.com/tx0tx/github/issues/87)) ([9970f52](https://github.com/tx0tx/github/commit/9970f52d698fdf31a994f11618755b7fe0a3e7ad))
+
 ## [2.11.1](https://github.com/tx0tx/github/compare/v2.11.0...v2.11.1) (2026-12-03)
 
 

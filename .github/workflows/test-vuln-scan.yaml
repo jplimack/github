@@ -48,3 +48,35 @@ jobs:
         with:
           target: tests/vuln-scan/clean
           output-dir: ${{ runner.temp }}/vuln-scan-clean
+  self-checkout-excluded:
+    name: the .jp checkout is never scanned, the caller's tree still is
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A caller workspace with this repository checked out at .jp
+        run: |
+          mkdir -p caller/.jp/tests/vuln-scan caller/app
+          cp -R tests/vuln-scan/vulnerable caller/.jp/tests/vuln-scan/vulnerable
+          cp tests/vuln-scan/clean/* caller/app/
+      - name: The vulnerable fixture under .jp does not fail the scan
+        uses: ./.github/actions/vuln-scan
+        with:
+          target: caller
+          fail-on-severity: CRITICAL
+          output-dir: ${{ runner.temp }}/scan-jp
+      - name: A real critical in the caller's tree
+        run: cp tests/vuln-scan/vulnerable/package-lock.json caller/app/package-lock.json
+      - id: real
+        continue-on-error: true
+        uses: ./.github/actions/vuln-scan
+        with:
+          target: caller
+          fail-on-severity: CRITICAL
+          output-dir: ${{ runner.temp }}/scan-real
+      - name: It still fails the scan
+        env:
+          OUTCOME: ${{ steps.real.outcome }}
+        run: test "$OUTCOME" = failure

@@ -41,6 +41,10 @@ The database cache is a convenience for CI. Do not enable it (`cache-db: 'false'
 
 `contents: read`. Image scans of private images read `TRIVY_USERNAME` and `TRIVY_PASSWORD` from the step environment. The Trivy image signature is verified with cosign (installed by `sigstore/cosign-installer`) against the identity in `tools/images.lock` before the container starts. Uploading SARIF to code scanning needs `security-events: write` in the caller.
 
+## The self-checkout is left out
+
+The shared workflows check this repository out at `.jp` in the caller's workspace. Its fixtures are deliberately vulnerable and are not what the caller ships, so the scan of a directory never reads the `.jp` at the root of the target. A `.jp` deeper in the caller's own tree is still included.
+
 ## How it is tested
 
 `tests/vuln-scan/test.sh` covers the gate (every threshold, empty reports, invalid names), the predicate shape, and the refusal of tags. `test-vuln-scan.yaml` runs the real Trivy image on a fixture with a known vulnerable dependency (must find and, at HIGH, fail) and on a clean fixture (must pass).

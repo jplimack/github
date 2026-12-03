@@ -16,6 +16,8 @@ cat >"${TMP}/gh" <<'FAKE'
 echo "$*" >>"${FAKE_DIR}/calls"
 if [[ $* == *graphql* ]]; then cat "${FAKE_DIR}/graphql.json"; exit 0; fi
 if [[ -f ${FAKE_DIR}/rules.json ]]; then cat "${FAKE_DIR}/rules.json"; exit 0; fi
+# like the real gh: an error body goes to stdout and the exit status is non-zero
+if [[ -f ${FAKE_DIR}/rules-error.json ]]; then cat "${FAKE_DIR}/rules-error.json"; echo "gh: Upgrade to GitHub Pro (HTTP 403)" >&2; exit 1; fi
 exit 1
 FAKE
 chmod +x "${TMP}/gh"
@@ -23,7 +25,7 @@ export FAKE_DIR=${TMP} GH_BIN="${TMP}/gh"
 # ev runs the script without its stderr, which carries the API call count.
 ev() { "${EVIDENCE}" "$@" 2>/dev/null; }
 field() { jq -c "$1" <<<"${OUT}"; }
-reset() { rm -f "${TMP}/calls" "${TMP}/rules.json"; }
+reset() { rm -f "${TMP}/calls" "${TMP}/rules.json" "${TMP}/rules-error.json"; }
 
 cat >"${TMP}/graphql.json" <<'JSON'
 {"data":{"repository":{"object":{"associatedPullRequests":{"nodes":[{"number":7,"url":"https://x/pull/7","mergedAt":"2026-11-29T10:00:00Z","baseRefName":"main","mergedBy":{"login":"carol"},"reviews":{"nodes":[
@@ -60,6 +62,31 @@ reset
 assert_status "no rules endpoint is tolerated" 0 ev --repo o/r --sha abc
 assert_eq "unknown required approvals" null "$(field .requiredApprovals)"
 assert_eq "unknown means not judged" null "$(field .approvalsMet)"
+
+reset
+printf '{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.","status":"403"}' >"${TMP}/rules-error.json"
+assert_status "a rules API error body is not fed to jq" 0 ev --repo o/r --sha abc
+assert_eq "required approvals unknown after an API error" null "$(field .requiredApprovals)"
+assert_eq "approvals are still the reviews" '["alice","bob"]' "$(field '[.approvals[].login]')"
+assert_contains "the note names the reason" "$(field .note)" "Upgrade to GitHub Pro"
+
+reset
+printf '{"message":"Not Found"}' >"${TMP}/rules.json"
+assert_status "a 200 with a non-array body is tolerated" 0 ev --repo o/r --sha abc
+assert_eq "non-array rules mean unknown" null "$(field .approvalsMet)"
+
+printf '{"data":{"repository":{"object":{"associatedPullRequests":{"nodes":[{"number":9,"url":"https://x/pull/9","mergedAt":"2026-11-29T10:00:00Z","baseRefName":"main","mergedBy":{"login":"carol"},"reviews":{"nodes":[]}}]},"statusCheckRollup":null}}}}' >"${TMP}/graphql.json"
+reset
+printf '[{"type":"pull_request","parameters":{"required_approving_review_count":1}}]' >"${TMP}/rules.json"
+assert_status "a PR with no reviews" 0 ev --repo o/r --sha abc
+assert_eq "no approvals" '[]' "$(field .approvals)"
+assert_eq "one required, none given" false "$(field .approvalsMet)"
+assert_eq "no checks" '[]' "$(field .checks)"
+
+printf '{"errors":[{"message":"Could not resolve to a Repository"}],"data":{"repository":null}}' >"${TMP}/graphql.json"
+reset
+assert_status "a GraphQL error body is refused" 1 ev --repo o/r --sha abc
+assert_contains "names the call" "$("${EVIDENCE}" --repo o/r --sha abc 2>&1 || true)" "GraphQL call"
 
 printf '{"data":{"repository":{"object":{"associatedPullRequests":{"nodes":[]},"statusCheckRollup":null}}}}' >"${TMP}/graphql.json"
 reset

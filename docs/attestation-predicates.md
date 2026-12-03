@@ -31,7 +31,7 @@ Type: `https://jplimack.github.io/github/predicates/review-evidence/v1`, produce
 | `requiredApprovals` | Approvals the branch rules require; `null` when the rules could not be read. |
 | `approvalsMet` | Whether `approvals` reaches `requiredApprovals`; `null` when unknown. |
 | `checks` | Each check and its result (`success`, `failure`, `pending`). |
-| `note` | States gaps honestly: no pull request, or a branch that requires no approvals. |
+| `note` | States gaps honestly: no pull request, a branch that requires no approvals, or branch rules that could not be read (then `requiredApprovals` and `approvalsMet` are null). |
 
 ## test-evidence v1
 

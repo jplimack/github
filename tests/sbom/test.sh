@@ -25,6 +25,7 @@ assert_status "a directory target runs syft with no network" 0 "${SBOM}" fixture
 assert_contains "syft source is the mounted directory" "${OUT}" "scan dir:/work/fixture"
 assert_contains "the digest-pinned syft image runs" "${OUT}" "ghcr.io/anchore/syft@sha256:"
 assert_contains "no network for a directory" "${OUT}" "--network none"
+assert_contains "the self-checkout at the target root is left out" "${OUT}" "--exclude ./.jp/**"
 assert_status "a digest target runs with network" 0 "${SBOM}" ghcr.io/x/y@sha256:abc spdx-json /dev/null
 assert_contains "registry source" "${OUT}" "scan registry:ghcr.io/x/y@sha256:abc"
 assert_contains "network is on for registry sources" "${OUT}" "--network bridge"

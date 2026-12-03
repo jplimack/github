@@ -34,4 +34,20 @@ assert_eq "predicate records the threshold" CRITICAL "$(jq -r '.metadata.failOnS
 assert_status "tags are refused for image scans" 1 "${ACTION}/scan.sh" image "alpine:3" /tmp/jp-out /tmp/jp-cache
 assert_contains "refusal names the digest rule" "${OUT}" "not pinned by digest"
 assert_status "a missing fs target is refused" 1 "${ACTION}/scan.sh" fs "${HERE}/missing" /tmp/jp-out /tmp/jp-cache
+
+# The shared workflows check this repository out at .jp in the caller's workspace; its deliberately vulnerable
+# fixtures must never reach the scan, but a .jp deeper in the caller's own tree must still be scanned.
+FAKE=$(mktemp -d)
+trap 'rm -rf "${FAKE}"' EXIT
+printf '#!/usr/bin/env bash\necho "$@" >> "%s/calls"\n' "${FAKE}" >"${FAKE}/run-tool"
+chmod +x "${FAKE}/run-tool"
+mkdir -p "${FAKE}/ws/sub"
+(
+  cd "${FAKE}/ws"
+  RUN_TOOL="${FAKE}/run-tool" "${ACTION}/scan.sh" fs . "${FAKE}/o1" "${FAKE}/c"
+  RUN_TOOL="${FAKE}/run-tool" "${ACTION}/scan.sh" fs sub/ "${FAKE}/o2" "${FAKE}/c"
+)
+assert_contains "a scan of the workspace root skips the root .jp" "$(sed -n 1p "${FAKE}/calls")" "--skip-dirs /work/.jp /work/."
+assert_contains "a scan of a subdirectory skips only that directory's own .jp" "$(sed -n 3p "${FAKE}/calls")" "--skip-dirs /work/sub/.jp /work/sub/"
+assert_eq "no glob is skipped, so a deeper .jp is still scanned" 0 "$(grep -c -- '--skip-dirs [^ ]*[*]' "${FAKE}/calls" || true)"
 finish

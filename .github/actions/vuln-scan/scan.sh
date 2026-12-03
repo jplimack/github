@@ -10,10 +10,21 @@ readonly LOCK=${LOCK:-${HERE}/../../../tools/images.lock}
 readonly WORK=/work
 readonly OUT=/out
 readonly CACHE=/cache
+# The shared workflows check this repository out into this directory of the caller's workspace (self-checkout).
+# Its fixtures are deliberately vulnerable and are not what the caller ships, so a scan never reads it. Only the
+# one at the root of the target is skipped: a .jp the caller has deeper in its own tree is still scanned.
+readonly SELF_CHECKOUT=${SELF_CHECKOUT:-.jp}
 
 usage() {
   echo 'usage: scan.sh <fs|image> <target> <outdir> <cachedir>' >&2
   echo '  image targets must be pinned by digest (name@sha256:...), never by tag' >&2
+}
+
+# skip_path prints the container path of the self-checkout inside a filesystem target.
+skip_path() {
+  local root=${1%/}
+  [[ -z ${root} || ${root} == . ]] && root=''
+  echo "${WORK}${root:+/${root}}/${SELF_CHECKOUT}"
 }
 
 main() {
@@ -25,7 +36,7 @@ main() {
   case ${kind} in
     fs)
       [[ -e ${target} ]] || { echo "error: '${target}' does not exist" >&2; return 1; }
-      scan_args=(fs "${WORK}/${target}")
+      scan_args=(fs --skip-dirs "$(skip_path "${target}")" "${WORK}/${target}")
       ;;
     image)
       [[ ${target} == *@sha256:* ]] || { echo "error: image '${target}' is not pinned by digest" >&2; return 1; }

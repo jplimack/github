@@ -35,6 +35,10 @@ Filesystem targets run with `--network none`; image targets use the network and 
 
 None beyond `contents: read`. For a private image, set `SYFT_REGISTRY_AUTH_AUTHORITY`, `SYFT_REGISTRY_AUTH_USERNAME` and `SYFT_REGISTRY_AUTH_PASSWORD` in the step environment; the script passes them to the container by name (oci-publish does).
 
+## The self-checkout is left out
+
+The shared workflows check this repository out at `.jp` in the caller's workspace. Its fixtures are deliberately vulnerable and are not what the caller ships, so the SBOM of a directory never reads the `.jp` at the root of the target. A `.jp` deeper in the caller's own tree is still included.
+
 ## How it is tested
 
 `tests/sbom/test.sh` checks argument validation and the exact container flags with a stand-in for docker. `test-sbom.yaml` runs the real image on a fixture lockfile in both formats.

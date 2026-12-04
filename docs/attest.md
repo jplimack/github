@@ -18,6 +18,17 @@ File: [`.github/actions/attest`](../.github/actions/attest/action.yml)
 | pull request from the same repository | only with `mode: test`, for throwaway artifacts |
 | fork pull request, `pull_request_target`, any other branch | never |
 
+## Signing path: GitHub store or keyless public Sigstore
+
+GitHub stores attestations for a private repository only on Enterprise Cloud; on the free and Team plans `actions/attest` fails with "Feature not available … upgrade the billing plan, or make this repository public". [`scripts/signing-path.sh`](../scripts/signing-path.sh) therefore picks the path before anything is signed, from `github.event.repository.visibility` (deterministic: `GITHUB_TOKEN` cannot read the billing plan):
+
+| Visibility | Path | What is signed |
+|---|---|---|
+| public, internal (internal exists only on Enterprise) | `github-attestation` | as before: provenance and evidence to GitHub's store, evidence also with cosign (`backends`). |
+| private | `sigstore-keyless-public-rekor` | the artifact itself (`cosign sign-blob --bundle FILE.sigstore.json` per file, `cosign sign` for an image by digest, the signature stored in the registry) and the evidence (`cosign attest-blob` / `cosign attest`), all keyless with the workflow's OIDC identity through public Fulcio and the **public** Rekor log. `backends` becomes `cosign`. |
+
+`signing-path: github-attestation` forces GitHub's store (a private repository on Enterprise Cloud); `sigstore-keyless-public-rekor` forces the keyless path. The keyless path has no SLSA provenance predicate: the signature's Fulcio certificate records the workflow (`job_workflow_ref`), its commit (Build Signer Digest), the caller's repository, commit and trigger. **The Rekor entries are public and permanent**: they disclose the repository name, workflow, ref, commit SHAs and artifact digests (the owner accepted this for private repositories on 2026-12-03). The path and each artifact's Rekor log index go to the job summary and the `signing-path` and `rekor-log-indexes` outputs. How a consumer verifies: [verifying](verifying.md#private-repositories-keyless-public-sigstore).
+
 ## Usage
 
 ```yaml
@@ -38,6 +49,7 @@ File: [`.github/actions/attest`](../.github/actions/attest/action.yml)
 | Input | Default | Meaning |
 |---|---|---|
 | `mode` | `production` | `test` also allows same-repository pull requests. |
+| `signing-path` | `auto` | `auto`, `github-attestation` or `sigstore-keyless-public-rekor`; see above. |
 | `backends` | `github,cosign` | `github` uses `actions/attest`; `cosign` signs the evidence with public Sigstore keyless signing and stores OCI attestations in the registry. |
 | `subject-path` / `subject-name` + `subject-digest` | empty | What to attest: a file or glob, or an image by digest. |
 | `image` | empty | `name@sha256:digest` for cosign with a digest subject. A tag is refused. |
@@ -45,10 +57,10 @@ File: [`.github/actions/attest`](../.github/actions/attest/action.yml)
 | `provenance` | `true` | SLSA v1 build provenance. |
 | `sbom-path`, `vuln-path`, `review-path`, `test-path`, `inputs-path` | empty | Predicate files; an empty one is skipped. Each has a `*-type` input with a default URI. |
 
-Outputs: `provenance-bundle-path` (the Sigstore bundle, for attaching to a release) and `provenance-url`.
+Outputs: `provenance-bundle-path` (the Sigstore bundle, for attaching to a release), `provenance-url`, `signing-path`, `rekor-log-indexes` (keyless: one `subject index` line per artifact) and `bundle-dir` (keyless with an image: where `image.sigstore.json` and `image.*.sigstore.json` are, for [verify-attestation](verify-attestation.md)). Keyless file bundles sit beside the file, so a release upload of the directory attaches them.
 
 SLSA provenance is signed by GitHub; for public repositories that goes through the public Sigstore instance. Rekor entries are public: they disclose the workflow identity, repository, ref and commit.
 
 ## How it is tested
 
-`tests/attest/guard.test.sh` covers every row of the table above (14 assertions) and `cosign.test.sh` the cosign calls with a fake `cosign` (12). [`test-attest.yaml`](../.github/workflows/test-attest.yaml) signs a throwaway artifact for real on same-repository PRs and `main`, verifies it with all four predicate types, and proves verification **fails** for a tampered artifact and for the wrong signer.
+`tests/attest/guard.test.sh` covers every row of the table above (14 assertions), `signing-path.test.sh` the path choice (18), `cosign.test.sh` and `cosign-sign.test.sh` the cosign calls with a fake `cosign` (14 and 13). [`test-attest.yaml`](../.github/workflows/test-attest.yaml) signs a throwaway artifact for real on same-repository PRs and `main`, verifies it with all four predicate types, and proves verification **fails** for a tampered artifact and for the wrong signer; its `keyless` job does the same on the `sigstore-keyless-public-rekor` path with cosign, also failing for another signer commit.

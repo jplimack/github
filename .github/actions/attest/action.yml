@@ -1,12 +1,16 @@
 name: Attest
-description: Sign an artifact's SLSA build provenance and its evidence (SBOM, vulnerability scan, review, tests, build inputs) to GitHub's attestation store and the public Sigstore log. Refuses to sign outside a push to the default branch, a tag or a release, unless in test mode on a same-repository pull request. Call it from a job of a reusable workflow; a composite action in a caller's job reaches SLSA Build L2 at best.
+description: Sign an artifact's SLSA build provenance and its evidence (SBOM, vulnerability scan, review, tests, build inputs) to GitHub's attestation store and the public Sigstore log. A private repository, where GitHub stores no attestations on the free and Team plans, signs the artifact itself and its evidence with cosign keyless to public Sigstore (Fulcio and the public Rekor log) instead. Refuses to sign outside a push to the default branch, a tag or a release, unless in test mode on a same-repository pull request. Call it from a job of a reusable workflow; a composite action in a caller's job reaches SLSA Build L2 at best.
 inputs:
   mode:
     description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
     required: false
     default: production
+  signing-path:
+    description: auto picks github-attestation for public and internal repositories and sigstore-keyless-public-rekor for private ones (GitHub stores no attestations for private repositories on the free and Team plans). Set github-attestation for a private repository on Enterprise Cloud. sigstore-keyless-public-rekor signs with cosign only and records the repository name, workflow, commit and digests in the public Rekor log.
+    required: false
+    default: auto
   backends:
-    description: Comma-separated signing backends, github and/or cosign. cosign signs the evidence predicates with public Sigstore keyless signing and stores OCI attestations in the registry.
+    description: Comma-separated signing backends, github and/or cosign. The sigstore-keyless-public-rekor path uses cosign only. cosign signs the evidence predicates with public Sigstore keyless signing and stores OCI attestations in the registry.
     required: false
     default: github,cosign
   subject-path:
@@ -84,6 +88,15 @@ outputs:
   provenance-url:
     description: URL of the provenance attestation in GitHub's attestation store.
     value: ${{ steps.provenance.outputs.attestation-url }}
+  signing-path:
+    description: github-attestation or sigstore-keyless-public-rekor.
+    value: ${{ steps.path.outputs.path }}
+  rekor-log-indexes:
+    description: On the keyless path, one "subject index" line per signed artifact, the Rekor log index of its signature.
+    value: ${{ steps.keyless.outputs.indexes }}
+  bundle-dir:
+    description: On the keyless path with an image, the directory holding image.sigstore.json (the signature) and image.*.sigstore.json (the evidence), for verify-attestation. Files keep their bundles beside them.
+    value: ${{ steps.keyless.outputs.bundle-dir }}
 runs:
   using: composite
   steps:
@@ -105,9 +118,19 @@ runs:
           echo "error: give subject-path or subject-digest" >&2
           exit 1
         fi
+    - name: Choose the signing path
+      id: path
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        VISIBILITY: ${{ github.event.repository.visibility }}
+        BACKENDS: ${{ inputs.backends }}
+        SIGNING_PATH: ${{ inputs.signing-path }}
+      run: |
+        "$ACTION_PATH/../../../scripts/signing-path.sh" >> "$GITHUB_OUTPUT"
     - name: SLSA build provenance
       id: provenance
-      if: inputs.provenance == 'true' && contains(inputs.backends, 'github')
+      if: inputs.provenance == 'true' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -116,7 +139,7 @@ runs:
         push-to-registry: ${{ inputs.push-to-registry }}
         github-token: ${{ inputs.token }}
     - name: SBOM
-      if: inputs.sbom-path != '' && contains(inputs.backends, 'github')
+      if: inputs.sbom-path != '' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -127,7 +150,7 @@ runs:
         predicate-path: ${{ inputs.sbom-path }}
         github-token: ${{ inputs.token }}
     - name: Vulnerability scan
-      if: inputs.vuln-path != '' && contains(inputs.backends, 'github')
+      if: inputs.vuln-path != '' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -138,7 +161,7 @@ runs:
         predicate-path: ${{ inputs.vuln-path }}
         github-token: ${{ inputs.token }}
     - name: Review evidence
-      if: inputs.review-path != '' && contains(inputs.backends, 'github')
+      if: inputs.review-path != '' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -149,7 +172,7 @@ runs:
         predicate-path: ${{ inputs.review-path }}
         github-token: ${{ inputs.token }}
     - name: Test evidence
-      if: inputs.test-path != '' && contains(inputs.backends, 'github')
+      if: inputs.test-path != '' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -160,7 +183,7 @@ runs:
         predicate-path: ${{ inputs.test-path }}
         github-token: ${{ inputs.token }}
     - name: Build inputs
-      if: inputs.inputs-path != '' && contains(inputs.backends, 'github')
+      if: inputs.inputs-path != '' && contains(steps.path.outputs.backends, 'github')
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
         subject-path: ${{ inputs.subject-path }}
@@ -171,15 +194,72 @@ runs:
         predicate-path: ${{ inputs.inputs-path }}
         github-token: ${{ inputs.token }}
     - name: Install cosign
-      if: contains(inputs.backends, 'cosign')
+      if: contains(steps.path.outputs.backends, 'cosign')
       uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-    - name: Sign the evidence with cosign (public Sigstore)
-      if: contains(inputs.backends, 'cosign')
+    - name: Sign the artifact itself with cosign keyless (public Sigstore and Rekor)
+      id: keyless
+      if: steps.path.outputs.path == 'sigstore-keyless-public-rekor'
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
         SUBJECT_PATH: ${{ inputs.subject-path }}
         IMAGE: ${{ inputs.image }}
+      run: |
+        sign="$ACTION_PATH/../../../scripts/cosign-sign.sh"
+        out="$RUNNER_TEMP/keyless-indexes.txt"
+        : > "$out"
+        if [[ -n "$IMAGE" ]]; then
+          [[ "$IMAGE" == *@sha256:* ]] || { echo "image must be name@sha256:digest" >&2; exit 1; }
+          dir="$RUNNER_TEMP/sigstore-${IMAGE##*@sha256:}"
+          mkdir -p "$dir"
+          "$sign" --image "$IMAGE" --bundle "$dir/image.sigstore.json" >> "$out"
+          echo "bundle-dir=$dir" >> "$GITHUB_OUTPUT"
+        elif [[ -n "$SUBJECT_PATH" ]]; then
+          shopt -s nullglob
+          # shellcheck disable=SC2206 # the glob must expand to every matching file
+          files=($SUBJECT_PATH)
+          [[ ${#files[@]} -gt 0 ]] || { echo "no file matches $SUBJECT_PATH" >&2; exit 1; }
+          for f in "${files[@]}"; do
+            [[ "$f" != *.sigstore.json ]] || continue # a bundle written by an earlier signing call is not a subject
+            "$sign" --blob "$f" >> "$out"
+          done
+        else
+          echo "the keyless path needs subject-path (files) or image (name@sha256:digest)" >&2
+          exit 1
+        fi
+        {
+          echo "indexes<<JP_EOF"
+          cat "$out"
+          echo "JP_EOF"
+        } >> "$GITHUB_OUTPUT"
+    - name: Record the signing path
+      if: always() && steps.path.outputs.path != ''
+      shell: bash
+      env:
+        SIGNING_PATH: ${{ steps.path.outputs.path }}
+        INDEXES: ${{ steps.keyless.outputs.indexes }}
+      run: |
+        {
+          echo "### Signing path: \`$SIGNING_PATH\`"
+          if [[ "$SIGNING_PATH" == sigstore-keyless-public-rekor ]]; then
+            echo "Signed with cosign keyless (Fulcio) and logged in the public Rekor log; the entries are public."
+            echo
+            echo "| Subject | Rekor log index |"
+            echo "|---|---|"
+            while read -r subject index; do
+              [[ -n "$subject" ]] || continue
+              echo "| \`$(basename "$subject")\` | [$index](https://search.sigstore.dev/?logIndex=$index) |"
+            done <<<"$INDEXES"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Sign the evidence with cosign (public Sigstore)
+      if: contains(steps.path.outputs.backends, 'cosign')
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SUBJECT_PATH: ${{ inputs.subject-path }}
+        IMAGE: ${{ inputs.image }}
+        BUNDLE_DIR: ${{ steps.keyless.outputs.bundle-dir }}
         SBOM: ${{ inputs.sbom-path }}|${{ inputs.sbom-type }}
         VULN: ${{ inputs.vuln-path }}|${{ inputs.vuln-type }}
         REVIEW: ${{ inputs.review-path }}|${{ inputs.review-type }}
@@ -198,7 +278,10 @@ runs:
           shopt -s nullglob
           # shellcheck disable=SC2206 # the glob must expand to every matching file
           files=($SUBJECT_PATH)
-          for f in "${files[@]}"; do subjects+=("--blob|$f"); done
+          for f in "${files[@]}"; do
+            [[ "$f" != *.sigstore.json ]] || continue # a bundle written by an earlier signing call is not a subject
+            subjects+=("--blob|$f")
+          done
           if [[ ${#subjects[@]} -eq 0 ]]; then
             echo "no file matches $SUBJECT_PATH" >&2
             exit 1
@@ -208,6 +291,10 @@ runs:
           for pair in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
             path=${pair%%|*}
             type=${pair#*|}
-            if [[ -n "$path" ]]; then "$script" --predicate "$path" --type "$type" "${subject%%|*}" "${subject#*|}"; fi
+            [[ -n "$path" ]] || continue
+            extra=()
+            # On the keyless path an image's evidence bundles are kept for verify-attestation.
+            if [[ -n "$BUNDLE_DIR" && "${subject%%|*}" == --image ]]; then extra=(--bundle "$BUNDLE_DIR/image.$(basename "$path" .json).sigstore.json"); fi
+            "$script" --predicate "$path" --type "$type" "${subject%%|*}" "${subject#*|}" "${extra[@]}"
           done
         done

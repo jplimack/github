@@ -78,3 +78,102 @@ jobs:
             echo "expected both to fail, got tampered=$TAMPERED wrong-signer=$WRONG_SIGNER" >&2
             exit 1
           fi
+
+  keyless:
+    name: the keyless path signs to public Sigstore and verifies with cosign
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: evidence
+        uses: ./.github/actions/evidence
+        with:
+          sha: ${{ github.event.pull_request.head.sha || github.sha }}
+          stages: |
+            test=success
+      - name: Build a throwaway artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          tar -czf "$RUNNER_TEMP/dist/artifact.tgz" -C tests/attest/fixture hello.txt
+      - id: sign
+        name: Sign it keyless (test mode, throwaway artifact)
+        uses: ./.github/actions/attest
+        with:
+          mode: test
+          signing-path: sigstore-keyless-public-rekor
+          subject-path: ${{ runner.temp }}/dist/*
+          vuln-path: tests/attest/fixture/vuln.json
+          review-path: ${{ steps.evidence.outputs.review-path }}
+          test-path: ${{ steps.evidence.outputs.test-path }}
+      - name: The path and a Rekor log index were recorded
+        env:
+          SIGNING_PATH: ${{ steps.sign.outputs.signing-path }}
+          INDEXES: ${{ steps.sign.outputs.rekor-log-indexes }}
+        run: |
+          [[ "$SIGNING_PATH" == sigstore-keyless-public-rekor ]] || { echo "path was '$SIGNING_PATH'" >&2; exit 1; }
+          [[ "$INDEXES" =~ artifact\.tgz\ [0-9]+ ]] || { echo "no Rekor log index in '$INDEXES'" >&2; exit 1; }
+          [[ -f "$RUNNER_TEMP/dist/artifact.tgz.sigstore.json" ]] || { echo "no signature bundle" >&2; exit 1; }
+      - name: The artifact verifies with every predicate, pinned to this workflow and commit
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/dist/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-attest.yaml
+          signer-digest: ${{ job.workflow_sha }}
+          signing-path: sigstore-keyless-public-rekor
+          predicate-types: |
+            https://slsa.dev/provenance/v1
+            https://in-toto.io/attestation/vulns/v0.1
+            https://jplimack.github.io/github/predicates/review-evidence/v1
+            https://jplimack.github.io/github/predicates/test-evidence/v1
+      - name: Make a tampered copy with the same bundles
+        run: |
+          mkdir -p "$RUNNER_TEMP/tampered"
+          cp "$RUNNER_TEMP/dist/"* "$RUNNER_TEMP/tampered/"
+          echo tamper >> "$RUNNER_TEMP/tampered/artifact.tgz"
+      - id: tampered
+        name: A tampered artifact must not verify
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/tampered/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-attest.yaml
+          signing-path: sigstore-keyless-public-rekor
+      - id: wrong-signer
+        name: The wrong signer must not verify
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/dist/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/some-other-workflow.yaml
+          signing-path: sigstore-keyless-public-rekor
+      - id: wrong-commit
+        name: Another signer commit must not verify
+        continue-on-error: true
+        uses: ./.github/actions/verify-attestation
+        with:
+          subject: ${{ runner.temp }}/dist/artifact.tgz
+          repository: ${{ github.repository }}
+          signer-workflow: ${{ github.repository }}/.github/workflows/test-attest.yaml
+          signer-digest: '0000000000000000000000000000000000000000'
+          signing-path: sigstore-keyless-public-rekor
+      - name: Every negative check failed as it should
+        env:
+          TAMPERED: ${{ steps.tampered.outcome }}
+          WRONG_SIGNER: ${{ steps.wrong-signer.outcome }}
+          WRONG_COMMIT: ${{ steps.wrong-commit.outcome }}
+        run: |
+          if [[ "$TAMPERED" != failure || "$WRONG_SIGNER" != failure || "$WRONG_COMMIT" != failure ]]; then
+            echo "expected all to fail, got tampered=$TAMPERED wrong-signer=$WRONG_SIGNER wrong-commit=$WRONG_COMMIT" >&2
+            exit 1
+          fi

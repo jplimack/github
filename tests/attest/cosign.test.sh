@@ -24,6 +24,8 @@ assert_status "an explicit bundle path is used" 0 "${COSIGN}" --predicate "${TMP
 assert_contains "bundle path" "$(tail -1 "${TMP}/calls")" "--bundle ${TMP}/out.json"
 assert_status "an image is attested by digest" 0 "${COSIGN}" --predicate "${TMP}/p.json" --type "${TYPE}" --image "ghcr.io/o/i@${DIGEST}"
 assert_contains "uses attest for images" "$(tail -1 "${TMP}/calls")" "attest --yes --predicate ${TMP}/p.json --type ${TYPE} ghcr.io/o/i@${DIGEST}"
+assert_status "an image bundle can be kept" 0 "${COSIGN}" --predicate "${TMP}/p.json" --type "${TYPE}" --image "ghcr.io/o/i@${DIGEST}" --bundle "${TMP}/image.p.sigstore.json"
+assert_contains "bundle passed for the image" "$(tail -1 "${TMP}/calls")" "attest --yes --predicate ${TMP}/p.json --type ${TYPE} --bundle ${TMP}/image.p.sigstore.json ghcr.io/o/i@${DIGEST}"
 assert_status "a tag is refused" 1 "${COSIGN}" --predicate "${TMP}/p.json" --type "${TYPE}" --image ghcr.io/o/i:latest
 assert_contains "explains" "${OUT}" "pinned by digest"
 assert_status "blob and image together are refused" 2 "${COSIGN}" --predicate "${TMP}/p.json" --type "${TYPE}" --blob "${TMP}/a.tgz" --image "ghcr.io/o/i@${DIGEST}"

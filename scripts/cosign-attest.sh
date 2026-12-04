@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Sign one predicate with cosign keyless (Fulcio certificate, Rekor entry on the public Sigstore instance).
 #   cosign-attest.sh --predicate FILE --type URI --blob FILE [--bundle OUT]   a file artifact
-#   cosign-attest.sh --predicate FILE --type URI --image REF@sha256:DIGEST    an OCI artifact, stored as a referrer
+#   cosign-attest.sh --predicate FILE --type URI --image REF@sha256:DIGEST [--bundle OUT]   an OCI artifact, stored
+#       as a referrer; --bundle also writes the Sigstore bundle to OUT
 # Needs an OIDC token (id-token: write). env: COSIGN_BIN (cosign).
 set -euo pipefail
 
 usage() {
-  sed -n '2,5p' "${BASH_SOURCE[0]}" >&2
+  sed -n '2,6p' "${BASH_SOURCE[0]}" >&2
 }
 
 main() {
@@ -30,7 +31,9 @@ main() {
 
   if [[ -n ${image} ]]; then
     [[ ${image} == *@sha256:* ]] || { echo "error: --image must be pinned by digest (name@sha256:...), not a tag" >&2; return 1; }
-    "${cosign}" attest --yes --predicate "${predicate}" --type "${type}" "${image}"
+    local -a extra=()
+    [[ -z ${bundle} ]] || extra=(--bundle "${bundle}")
+    "${cosign}" attest --yes --predicate "${predicate}" --type "${type}" "${extra[@]}" "${image}"
   else
     [[ -f ${blob} ]] || { echo "error: artifact ${blob} not found" >&2; return 1; }
     [[ -n ${bundle} ]] || bundle="${blob}.$(basename "${predicate}" .json).sigstore.json"

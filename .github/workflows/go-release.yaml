@@ -55,6 +55,10 @@ on:
         description: Signing backends, github and/or cosign.
         type: string
         default: github,cosign
+      signing-path:
+        description: auto signs to GitHub's attestation store for public repositories and with cosign keyless to public Sigstore (Fulcio and the public Rekor log) for private ones, where GitHub stores no attestations on the free and Team plans. github-attestation or sigstore-keyless-public-rekor forces a path.
+        type: string
+        default: auto
       attest-mode:
         description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
         type: string
@@ -155,6 +159,7 @@ jobs:
           upload: ${{ inputs.upload && !inputs.dry-run }}
           mode: ${{ inputs.dry-run && 'test' || inputs.attest-mode }}
           backends: ${{ inputs.backends }}
+          signing-path: ${{ inputs.signing-path }}
           fail-on-severity: ${{ inputs.fail-on-severity }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}

@@ -121,6 +121,14 @@ jobs:
           [[ "$SIGNING_PATH" == sigstore-keyless-public-rekor ]] || { echo "path was '$SIGNING_PATH'" >&2; exit 1; }
           [[ "$INDEXES" =~ artifact\.tgz\ [0-9]+ ]] || { echo "no Rekor log index in '$INDEXES'" >&2; exit 1; }
           [[ -f "$RUNNER_TEMP/dist/artifact.tgz.sigstore.json" ]] || { echo "no signature bundle" >&2; exit 1; }
+          # Only hashes may reach the public log: every Rekor entry must be a hashedrekord, never intoto or dsse.
+          shopt -s nullglob
+          bundles=("$RUNNER_TEMP"/dist/*.sigstore.json)
+          [[ ${#bundles[@]} -ge 4 ]] || { echo "expected the signature and three evidence bundles, got ${#bundles[@]}" >&2; exit 1; }
+          for b in "${bundles[@]}"; do
+            kinds=$(jq -r '[.verificationMaterial.tlogEntries[].kindVersion.kind] | unique | join(",")' "$b")
+            [[ "$kinds" == hashedrekord ]] || { echo "$b has Rekor entry kind '$kinds'" >&2; exit 1; }
+          done
       - name: The artifact verifies with every predicate, pinned to this workflow and commit
         uses: ./.github/actions/verify-attestation
         with:

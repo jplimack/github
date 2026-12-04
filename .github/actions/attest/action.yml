@@ -1,5 +1,5 @@
 name: Attest
-description: Sign an artifact's SLSA build provenance and its evidence (SBOM, vulnerability scan, review, tests, build inputs) to GitHub's attestation store and the public Sigstore log. A private repository, where GitHub stores no attestations on the free and Team plans, signs the artifact itself and its evidence with cosign keyless to public Sigstore (Fulcio and the public Rekor log) instead. Refuses to sign outside a push to the default branch, a tag or a release, unless in test mode on a same-repository pull request. Call it from a job of a reusable workflow; a composite action in a caller's job reaches SLSA Build L2 at best.
+description: Sign an artifact's SLSA build provenance and its evidence (SBOM, vulnerability scan, review, tests, build inputs) to GitHub's attestation store and the public Sigstore log. A private repository, where GitHub stores no attestations on the free and Team plans, signs the artifact itself and its evidence (as in-toto statement files) with cosign keyless sign-blob to public Sigstore instead, so the public Rekor log holds only digests, signatures and certificates, never evidence content. Refuses to sign outside a push to the default branch, a tag or a release, unless in test mode on a same-repository pull request. Call it from a job of a reusable workflow; a composite action in a caller's job reaches SLSA Build L2 at best.
 inputs:
   mode:
     description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
@@ -95,8 +95,11 @@ outputs:
     description: On the keyless path, one "subject index" line per signed artifact, the Rekor log index of its signature.
     value: ${{ steps.keyless.outputs.indexes }}
   bundle-dir:
-    description: On the keyless path with an image, the directory holding image.sigstore.json (the signature) and image.*.sigstore.json (the evidence), for verify-attestation. Files keep their bundles beside them.
+    description: On the keyless path with an image, the directory holding image.sigstore.json (the signature bundle) and image.*.intoto.json (signed evidence statements, each with its .sigstore.json bundle), for verify-attestation. Files keep theirs beside them.
     value: ${{ steps.keyless.outputs.bundle-dir }}
+  bundle-name:
+    description: Base name of bundle-dir (sigstore-<digest hex>), for naming a workflow artifact.
+    value: ${{ steps.keyless.outputs.bundle-name }}
 runs:
   using: composite
   steps:
@@ -196,7 +199,7 @@ runs:
     - name: Install cosign
       if: contains(steps.path.outputs.backends, 'cosign')
       uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-    - name: Sign the artifact itself with cosign keyless (public Sigstore and Rekor)
+    - name: Sign the artifact and its evidence with cosign keyless, only hashes to the public Rekor log
       id: keyless
       if: steps.path.outputs.path == 'sigstore-keyless-public-rekor'
       shell: bash
@@ -204,24 +207,44 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         SUBJECT_PATH: ${{ inputs.subject-path }}
         IMAGE: ${{ inputs.image }}
+        SBOM: ${{ inputs.sbom-path }}|${{ inputs.sbom-type }}|sbom
+        VULN: ${{ inputs.vuln-path }}|${{ inputs.vuln-type }}|vuln
+        REVIEW: ${{ inputs.review-path }}|${{ inputs.review-type }}|review
+        TESTS: ${{ inputs.test-path }}|${{ inputs.test-type }}|tests
+        BUILD_INPUTS: ${{ inputs.inputs-path }}|${{ inputs.inputs-type }}|build-inputs
       run: |
+        # Never `cosign attest*` here: an attestation's Rekor entry carries the predicate. Each predicate becomes an
+        # in-toto statement file, signed with sign-blob, so the public log holds only its digest.
         sign="$ACTION_PATH/../../../scripts/cosign-sign.sh"
         out="$RUNNER_TEMP/keyless-indexes.txt"
         : > "$out"
+        evidence() { # <subject flag> <subject> <statement prefix>
+          for triple in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
+            IFS='|' read -r path type name <<<"$triple"
+            [[ -n "$path" ]] || continue
+            "$sign" --predicate "$path" --type "$type" "$1" "$2" --out "$3.$name.intoto.json" >> "$out"
+          done
+        }
         if [[ -n "$IMAGE" ]]; then
           [[ "$IMAGE" == *@sha256:* ]] || { echo "image must be name@sha256:digest" >&2; exit 1; }
           dir="$RUNNER_TEMP/sigstore-${IMAGE##*@sha256:}"
           mkdir -p "$dir"
           "$sign" --image "$IMAGE" --bundle "$dir/image.sigstore.json" >> "$out"
-          echo "bundle-dir=$dir" >> "$GITHUB_OUTPUT"
+          evidence --image "$IMAGE" "$dir/image"
+          { echo "bundle-dir=$dir"; echo "bundle-name=$(basename "$dir")"; } >> "$GITHUB_OUTPUT"
         elif [[ -n "$SUBJECT_PATH" ]]; then
           shopt -s nullglob
           # shellcheck disable=SC2206 # the glob must expand to every matching file
           files=($SUBJECT_PATH)
-          [[ ${#files[@]} -gt 0 ]] || { echo "no file matches $SUBJECT_PATH" >&2; exit 1; }
+          subjects=()
           for f in "${files[@]}"; do
-            [[ "$f" != *.sigstore.json ]] || continue # a bundle written by an earlier signing call is not a subject
+            case "$f" in *.sigstore.json | *.intoto.json) continue ;; esac # written by a signing call, not a subject
+            subjects+=("$f")
+          done
+          [[ ${#subjects[@]} -gt 0 ]] || { echo "no file matches $SUBJECT_PATH" >&2; exit 1; }
+          for f in "${subjects[@]}"; do
             "$sign" --blob "$f" >> "$out"
+            evidence --blob "$f" "$f"
           done
         else
           echo "the keyless path needs subject-path (files) or image (name@sha256:digest)" >&2
@@ -242,9 +265,9 @@ runs:
         {
           echo "### Signing path: \`$SIGNING_PATH\`"
           if [[ "$SIGNING_PATH" == sigstore-keyless-public-rekor ]]; then
-            echo "Signed with cosign keyless (Fulcio) and logged in the public Rekor log; the entries are public."
+            echo "Signed with cosign keyless (Fulcio). The public Rekor log holds, per entry, a SHA-256 digest, the signature and the signing certificate (repository, workflow, ref, commits, trigger); no artifact or evidence content."
             echo
-            echo "| Subject | Rekor log index |"
+            echo "| Signed | Rekor log index |"
             echo "|---|---|"
             while read -r subject index; do
               [[ -n "$subject" ]] || continue
@@ -253,13 +276,12 @@ runs:
           fi
         } >> "$GITHUB_STEP_SUMMARY"
     - name: Sign the evidence with cosign (public Sigstore)
-      if: contains(steps.path.outputs.backends, 'cosign')
+      if: contains(steps.path.outputs.backends, 'cosign') && steps.path.outputs.path != 'sigstore-keyless-public-rekor'
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
         SUBJECT_PATH: ${{ inputs.subject-path }}
         IMAGE: ${{ inputs.image }}
-        BUNDLE_DIR: ${{ steps.keyless.outputs.bundle-dir }}
         SBOM: ${{ inputs.sbom-path }}|${{ inputs.sbom-type }}
         VULN: ${{ inputs.vuln-path }}|${{ inputs.vuln-type }}
         REVIEW: ${{ inputs.review-path }}|${{ inputs.review-type }}
@@ -278,10 +300,7 @@ runs:
           shopt -s nullglob
           # shellcheck disable=SC2206 # the glob must expand to every matching file
           files=($SUBJECT_PATH)
-          for f in "${files[@]}"; do
-            [[ "$f" != *.sigstore.json ]] || continue # a bundle written by an earlier signing call is not a subject
-            subjects+=("--blob|$f")
-          done
+          for f in "${files[@]}"; do subjects+=("--blob|$f"); done
           if [[ ${#subjects[@]} -eq 0 ]]; then
             echo "no file matches $SUBJECT_PATH" >&2
             exit 1
@@ -291,10 +310,6 @@ runs:
           for pair in "$SBOM" "$VULN" "$REVIEW" "$TESTS" "$BUILD_INPUTS"; do
             path=${pair%%|*}
             type=${pair#*|}
-            [[ -n "$path" ]] || continue
-            extra=()
-            # On the keyless path an image's evidence bundles are kept for verify-attestation.
-            if [[ -n "$BUNDLE_DIR" && "${subject%%|*}" == --image ]]; then extra=(--bundle "$BUNDLE_DIR/image.$(basename "$path" .json).sigstore.json"); fi
-            "$script" --predicate "$path" --type "$type" "${subject%%|*}" "${subject#*|}" "${extra[@]}"
+            if [[ -n "$path" ]]; then "$script" --predicate "$path" --type "$type" "${subject%%|*}" "${subject#*|}"; fi
           done
         done

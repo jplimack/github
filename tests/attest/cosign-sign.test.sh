@@ -38,4 +38,19 @@ assert_status "a missing file fails" 1 "${SIGN}" --blob "${TMP}/none"
 assert_status "both subjects are refused" 2 "${SIGN}" --blob "${TMP}/a.tgz" --image "ghcr.io/o/i@${DIGEST}"
 assert_status "a bundle with no Rekor entry fails" 1 env NO_TLOG=1 "${SIGN}" --blob "${TMP}/a.tgz"
 assert_contains "says so" "${OUT}" "no Rekor entry"
+echo '{"scanner":{"result":[]}}' >"${TMP}/vuln.json"
+readonly VTYPE=https://in-toto.io/attestation/vulns/v0.1
+assert_status "evidence becomes a signed statement file" 0 "${SIGN}" --predicate "${TMP}/vuln.json" --type "${VTYPE}" --blob "${TMP}/a.tgz" --out "${TMP}/a.tgz.vuln.intoto.json"
+assert_eq "prints the statement and its Rekor log index" "${TMP}/a.tgz.vuln.intoto.json 4242" "$(tail -1 <<<"${OUT}")"
+assert_contains "the statement is signed with sign-blob" "$(tail -1 "${TMP}/calls")" "sign-blob --yes --bundle ${TMP}/a.tgz.vuln.intoto.json.sigstore.json ${TMP}/a.tgz.vuln.intoto.json"
+if command -v sha256sum >/dev/null; then want=$(sha256sum "${TMP}/a.tgz"); else want=$(shasum -a 256 "${TMP}/a.tgz"); fi
+want=${want%% *}
+assert_eq "the statement binds the file's digest" "a.tgz ${want}" "$(jq -r '.subject[0] | "\(.name) \(.digest.sha256)"' "${TMP}/a.tgz.vuln.intoto.json")"
+assert_eq "and carries the predicate type" "${VTYPE}" "$(jq -r .predicateType "${TMP}/a.tgz.vuln.intoto.json")"
+assert_eq "and the predicate" '{"scanner":{"result":[]}}' "$(jq -c .predicate "${TMP}/a.tgz.vuln.intoto.json")"
+assert_status "image evidence binds the image digest" 0 "${SIGN}" --predicate "${TMP}/vuln.json" --type "${VTYPE}" --image "ghcr.io/o/i@${DIGEST}" --out "${TMP}/image.vuln.intoto.json"
+assert_eq "name and digest" "ghcr.io/o/i ${DIGEST#sha256:}" "$(jq -r '.subject[0] | "\(.name) \(.digest.sha256)"' "${TMP}/image.vuln.intoto.json")"
+assert_status "evidence needs --out" 2 "${SIGN}" --predicate "${TMP}/vuln.json" --type "${VTYPE}" --blob "${TMP}/a.tgz"
+assert_status "a missing predicate fails" 1 "${SIGN}" --predicate "${TMP}/none.json" --type "${VTYPE}" --blob "${TMP}/a.tgz" --out "${TMP}/x.json"
+if grep -qE '^attest' "${TMP}/calls"; then bad "the keyless path never runs cosign attest"; else ok "the keyless path never runs cosign attest"; fi
 finish

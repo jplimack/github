@@ -9,8 +9,8 @@
 # vulnerability findings at or above --fail-on-severity (default CRITICAL) fail; review evidence needs at least
 # --min-approvals approvals (default 0); with --require-pinned-inputs every build input must be SHA/digest pinned.
 # On the sigstore-keyless-public-rekor path (private repositories) the artifact's own cosign signature is verified
-# first, then each predicate from its Sigstore bundle with cosign: a file's bundles are FILE.sigstore.json and
-# FILE.*.sigstore.json beside it, an image's are DIR/image.sigstore.json and DIR/image.*.sigstore.json. The
+# first (FILE.sigstore.json beside a file; the registry plus DIR/image.sigstore.json for an image), then each
+# predicate from its signed in-toto statement (FILE.*.intoto.json or DIR/image.*.intoto.json). The
 # certificate must name the signer workflow, the repository and the GitHub OIDC issuer, and its Build Signer
 # Digest must equal --signer-digest. That path has no SLSA provenance predicate: the signature certificate records
 # the workflow, commit and trigger instead. Prints a markdown table on stdout; exits 1 if anything failed.
@@ -80,9 +80,8 @@ signer_digest_ok() {
     grep -A1 -F "${BUILD_SIGNER_DIGEST_OID}:" | tail -1 | grep -qF "$2"
 }
 
-# payload <bundle>: the in-toto statement inside a DSSE bundle.
-payload() {
-  jq -r '.dsseEnvelope.payload // empty' "$1" 2>/dev/null | base64 -d 2>/dev/null
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
 # keyless_signature: verify the artifact's own signature; prints a table row, returns 1 when it fails.
@@ -107,18 +106,20 @@ keyless_signature() {
   fi
 }
 
-# keyless_predicate <type>: print the verified statement wrapped like gh's output, or fail. Every bundle beside the
-# subject whose statement has this predicate type is tried, since another file's name can share the prefix.
+# keyless_predicate <type>: print the verified statement wrapped like gh's output, or fail. Evidence on the keyless
+# path is an in-toto statement file signed with sign-blob (PREFIX.<name>.intoto.json and its .sigstore.json bundle),
+# so only its digest is in the public log. Its signature must verify, its subject digest must be the artifact's,
+# and every statement beside the subject with this predicate type is tried, since another file can share the prefix.
 keyless_predicate() {
-  local type=$1 bundle
-  local -a target=("${subject}")
-  [[ ${subject} != oci://* ]] || target=(--digest "${subject##*@sha256:}" --digestAlg sha256)
-  for bundle in "${prefix}".*.sigstore.json; do
-    [[ -f ${bundle} ]] || continue
-    [[ $(payload "${bundle}" | jq -r '.predicateType // empty' 2>/dev/null) == "${type}" ]] || continue
-    "${cosign}" verify-blob-attestation --bundle "${bundle}" --type "${type}" "${identity[@]}" "${target[@]}" >/dev/null 2>&1 || continue
-    if [[ -n ${digest} ]]; then signer_digest_ok "${bundle}" "${digest}" || continue; fi
-    payload "${bundle}" | jq -c '[{verificationResult: {statement: .}}]'
+  local type=$1 statement want
+  if [[ ${subject} == oci://* ]]; then want=${subject##*@sha256:}; else want=$(sha256_of "${subject}"); fi
+  for statement in "${prefix}".*.intoto.json; do
+    [[ -f ${statement} && -f ${statement}.sigstore.json ]] || continue
+    [[ $(jq -r '.predicateType // empty' "${statement}" 2>/dev/null) == "${type}" ]] || continue
+    "${cosign}" verify-blob --bundle "${statement}.sigstore.json" "${identity[@]}" "${statement}" >/dev/null 2>&1 || continue
+    if [[ -n ${digest} ]]; then signer_digest_ok "${statement}.sigstore.json" "${digest}" || continue; fi
+    jq -e --arg d "${want}" 'any(.subject[]?; .digest.sha256 == $d)' "${statement}" >/dev/null 2>&1 || continue
+    jq -c '[{verificationResult: {statement: .}}]' "${statement}"
     return 0
   done
   return 1

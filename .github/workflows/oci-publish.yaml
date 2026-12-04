@@ -300,6 +300,15 @@ jobs:
             https://jplimack.github.io/github/predicates/test-evidence/v1
           fail-on-severity: ${{ inputs.fail-on-severity == 'none' && 'NONE' || inputs.fail-on-severity }}
           retries: '6'
+      - name: Keep the keyless signature bundle and signed evidence statements
+        if: steps.sign.outputs.bundle-dir != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # Private repositories: the evidence is not in any public log, only these files carry it.
+          # The directory is sigstore-<digest hex>, unique per artifact.
+          name: ${{ steps.sign.outputs.bundle-name }}-${{ github.run_attempt }}
+          path: ${{ steps.sign.outputs.bundle-dir }}
+          if-no-files-found: error
       - name: Summary
         env:
           REFERENCE: ${{ steps.pushed.outputs.reference }}

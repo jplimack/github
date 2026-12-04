@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/tx0tx/github/compare/v2.12.0...v2.13.0) (2026-12-04)
+
+
+### Features
+
+* check every real caller's inputs against the reusable workflows in CI ([85f764d](https://github.com/tx0tx/github/commit/85f764deb52f909ceb088c20b907b8b57074a052))
+
 ## [2.12.0](https://github.com/tx0tx/github/compare/v2.11.2...v2.12.0) (2026-12-04)
 
 

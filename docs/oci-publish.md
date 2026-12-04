@@ -54,7 +54,7 @@ No build caches are used: a restored cache could weaken the build's integrity.
 | `chart-path` | empty | Helm chart directory. |
 | `files`, `oci-artifact-type` | empty, `application/vnd.unknown.artifact.v1` | oras pushes. |
 | `fail-on-severity` | `CRITICAL` | Scan gate; `none` disables it. |
-| `backends`, `attest-mode` | `github,cosign`, `production` | See [attest](attest.md). |
+| `backends`, `signing-path`, `attest-mode` | `github,cosign`, `auto`, `production` | See [attest](attest.md); a private repository signs keyless to public Sigstore. |
 | `registry` | `ghcr.io` | Login host. Secrets `registry-username` / `registry-password` default to the actor and `GITHUB_TOKEN`; the vulnerability scan pulls with the same login, so private images work. |
 
 Outputs: `digest`, `reference` (`repository@digest`), `tags`. Verify what it published with [verifying](verifying.md): pin the signer to `tx0tx/github/.github/workflows/oci-publish.yaml`.

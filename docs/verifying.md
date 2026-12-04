@@ -42,6 +42,35 @@ gh attestation verify app.tar.gz --repo owner/repo \
   --format json | jq '.[0].verificationResult.statement.predicate'
 ```
 
+## Private repositories: keyless public Sigstore
+
+A private repository on a plan without GitHub attestation storage is signed on the `sigstore-keyless-public-rekor` path ([attest](attest.md#signing-path-github-store-or-keyless-public-sigstore)): there is nothing in GitHub's store, so `gh attestation verify` finds nothing. Verify with cosign instead. The certificate identity is the **reusable workflow** that signed (Fulcio issues the `job_workflow_ref`, for example `https://github.com/tx0tx/github/.github/workflows/go-release.yaml@refs/tags/v2`), not the caller's workflow; pin its path and leave the ref to a regexp, since `@v2` moves.
+
+A release archive: its signature bundle `FILE.sigstore.json` and evidence bundles `FILE.<predicate>.sigstore.json` are release assets.
+
+```sh
+cosign verify-blob app.tar.gz --bundle app.tar.gz.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/tx0tx/github/\.github/workflows/go-release\.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-repository owner/repo
+
+cosign verify-blob-attestation app.tar.gz --bundle app.tar.gz.vuln.sigstore.json \
+  --type https://in-toto.io/attestation/vulns/v0.1 \
+  --certificate-identity-regexp '^https://github\.com/tx0tx/github/\.github/workflows/go-release\.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+An image, by digest (the signature and attestations are in the registry; log in first for a private image):
+
+```sh
+cosign verify ghcr.io/owner/image@sha256:<digest> \
+  --certificate-identity-regexp '^https://github\.com/tx0tx/github/\.github/workflows/oci-publish\.yaml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-repository owner/repo
+```
+
+cosign has no flag for the signer commit. To pin it, check the certificate's Build Signer Digest (OID `1.3.6.1.4.1.57264.1.10`) equals the `job_workflow_sha` you trust; [`verify-attestation.sh`](../scripts/verify-attestation.sh) `--signing-path sigstore-keyless-public-rekor --signer-digest <sha>` does that from the bundles. The keyless path has no SLSA provenance predicate; the certificate's extensions carry the build identity instead.
+
 ## Automate it
 
 - In CI, the [verify-attestations](verify-attestations.md) workflow verifies by URL or image digest and applies policy: maximum vulnerability severity, minimum approvals, fully pinned build inputs.

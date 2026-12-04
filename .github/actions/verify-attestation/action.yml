@@ -1,5 +1,5 @@
 name: Verify attestation
-description: Verify an artifact's attestations with gh attestation verify, pinned to a signer workflow (and its commit SHA), and enforce policy on vulnerability findings, approvals and pinned build inputs. Fails the step when anything is not verified.
+description: Verify an artifact's attestations with gh attestation verify (or, on the sigstore-keyless-public-rekor path of private repositories, its cosign signature and Sigstore bundles with cosign, which must be on PATH), pinned to a signer workflow (and its commit SHA), and enforce policy on vulnerability findings, approvals and pinned build inputs. Fails the step when anything is not verified.
 inputs:
   subject:
     description: File path, or oci://IMAGE@sha256:DIGEST for a container image or chart.
@@ -30,6 +30,14 @@ inputs:
     description: Fail when the build-inputs predicate lists any input that is not pinned to a SHA or digest.
     required: false
     default: 'false'
+  signing-path:
+    description: github-attestation (GitHub's attestation store) or sigstore-keyless-public-rekor (cosign keyless bundles, the attest action's signing-path output).
+    required: false
+    default: github-attestation
+  bundle-dir:
+    description: On the keyless path with an oci:// subject, the attest action's bundle-dir output. Files are looked up beside the file.
+    required: false
+    default: ''
   retries:
     description: Extra attempts, ten seconds apart, because a fresh attestation can take a moment to become available.
     required: false
@@ -61,11 +69,15 @@ runs:
         APPROVALS: ${{ inputs.min-approvals }}
         PINNED: ${{ inputs.require-pinned-inputs }}
         RETRIES: ${{ inputs.retries }}
+        SIGNING_PATH: ${{ inputs.signing-path }}
+        BUNDLE_DIR: ${{ inputs.bundle-dir }}
         GH_TOKEN: ${{ inputs.token }}
       run: |
         flags=(--subject "$SUBJECT" --repo "$REPO" --signer-workflow "$WORKFLOW" --fail-on-severity "$SEVERITY" --min-approvals "$APPROVALS")
         if [[ -n "$DIGEST" ]]; then flags+=(--signer-digest "$DIGEST"); fi
         if [[ "$PINNED" == true ]]; then flags+=(--require-pinned-inputs); fi
+        flags+=(--signing-path "${SIGNING_PATH:-github-attestation}")
+        if [[ -n "$BUNDLE_DIR" ]]; then flags+=(--bundle-dir "$BUNDLE_DIR"); fi
         while IFS= read -r t; do if [[ -n "$t" ]]; then flags+=(--predicate-type "$t"); fi; done <<<"$TYPES"
         attempt=0
         while :; do

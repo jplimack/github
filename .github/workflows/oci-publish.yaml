@@ -67,6 +67,10 @@ on:
         description: Signing backends, github and/or cosign.
         type: string
         default: github,cosign
+      signing-path:
+        description: auto signs to GitHub's attestation store for public repositories and with cosign keyless to public Sigstore (Fulcio and the public Rekor log) for private ones, where GitHub stores no attestations on the free and Team plans. github-attestation or sigstore-keyless-public-rekor forces a path.
+        type: string
+        default: auto
       attest-mode:
         description: production signs only on the default branch, tags and releases. test also allows same-repository pull requests, for throwaway artifacts.
         type: string
@@ -265,10 +269,12 @@ jobs:
             syft=${{ steps.sbom.outputs.tool-version }}
             trivy=${{ steps.scan.outputs.tool-version }}
       - name: Sign the provenance and the evidence
+        id: sign
         uses: ./.jp/.github/actions/attest
         with:
           mode: ${{ inputs.attest-mode }}
           backends: ${{ inputs.backends }}
+          signing-path: ${{ inputs.signing-path }}
           subject-name: ${{ steps.pushed.outputs.repository }}
           subject-digest: ${{ steps.pushed.outputs.digest }}
           image: ${{ steps.pushed.outputs.reference }}
@@ -285,6 +291,8 @@ jobs:
           repository: ${{ github.repository }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}
+          signing-path: ${{ steps.sign.outputs.signing-path }}
+          bundle-dir: ${{ steps.sign.outputs.bundle-dir }}
           predicate-types: |
             https://slsa.dev/provenance/v1
             https://in-toto.io/attestation/vulns/v0.1

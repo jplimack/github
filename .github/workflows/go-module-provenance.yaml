@@ -103,7 +103,9 @@ jobs:
           NAME: ${{ steps.zip.outputs.name }}
           BUNDLE: ${{ steps.attest.outputs.provenance-bundle-path }}
         run: |
-          cp "$BUNDLE" "$RUNNER_TEMP/$NAME.sigstore.json"
+          # On the keyless path (private repositories) the zip's own cosign signature bundle is the one to attach.
+          BUNDLE=${BUNDLE:-$ZIP.sigstore.json}
+          [[ "$BUNDLE" -ef "$RUNNER_TEMP/$NAME.sigstore.json" ]] || cp "$BUNDLE" "$RUNNER_TEMP/$NAME.sigstore.json"
           # cosign bundles for the evidence sit next to the zip.
           gh release upload "$TAG" "$ZIP" "$RUNNER_TEMP/$NAME.sigstore.json" "$ZIP".*.sigstore.json --clobber --repo "$REPO"
       - name: Summary
@@ -125,6 +127,7 @@ jobs:
           repository: ${{ github.repository }}
           signer-workflow: ${{ job.workflow_repository }}/${{ job.workflow_file_path }}
           signer-digest: ${{ job.workflow_sha }}
+          signing-path: ${{ steps.attest.outputs.signing-path }}
           predicate-types: |
             https://slsa.dev/provenance/v1
             https://jplimack.github.io/github/predicates/review-evidence/v1

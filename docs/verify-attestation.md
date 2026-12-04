@@ -31,6 +31,8 @@ File: [`.github/actions/verify-attestation`](../.github/actions/verify-attestati
 | `fail-on-severity` | input | `CRITICAL` | Fail on vulnerability findings at or above this. `NONE` disables. |
 | `min-approvals` | input | `0` | Fewest approvals the review evidence must show. |
 | `require-pinned-inputs` | input | `false` | Fail if the build inputs are not all pinned. |
+| `signing-path` | input | `github-attestation` | `sigstore-keyless-public-rekor` verifies cosign bundles instead (private repositories, see [verifying](verifying.md#private-repositories-keyless-public-sigstore)); cosign must be on `PATH`. The signature, the identity regexp on the signer workflow path, the GitHub OIDC issuer, the repository and the Build Signer Digest (`signer-digest`) are checked; provenance is reported as not produced. |
+| `bundle-dir` | input | empty | Keyless with an `oci://` subject: the attest action's `bundle-dir`. File bundles are found beside the file. |
 | `retries` | input | `0` | Extra attempts ten seconds apart; a fresh attestation can take a moment. |
 | `result`, `report` | output | | `verified` or `failed`, and a markdown table. |
 
@@ -40,4 +42,4 @@ See [verifying](verifying.md): the floating `@v1` tag moves, so it cannot be a v
 
 ## How it is tested
 
-`tests/verify-attestation/verify.test.sh` covers signature and policy logic with a fake `gh` (25 assertions). [`test-verify-attestation.yaml`](../.github/workflows/test-verify-attestation.yaml) verifies a real third-party artifact (a GitHub CLI release, which carries SLSA provenance) and proves it fails for another signer and for a predicate that was never attested.
+`tests/verify-attestation/verify.test.sh` covers signature and policy logic with a fake `gh` (25 assertions); `keyless.test.sh` the keyless path with a fake `cosign` and real certificates carrying a Build Signer Digest (26). [`test-verify-attestation.yaml`](../.github/workflows/test-verify-attestation.yaml) verifies a real third-party artifact (a GitHub CLI release, which carries SLSA provenance) and proves it fails for another signer and for a predicate that was never attested.

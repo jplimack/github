@@ -17,7 +17,7 @@ File: [`.github/actions/release-artifacts`](../.github/actions/release-artifacts
 | `dist` | required | Directory of built files. |
 | `source` | `.` | Where the SBOM and scan look for lockfiles. |
 | `tag`, `upload` | empty, `false` | Attach the files and their `*.sigstore.json` bundles to release `tag`. |
-| `mode`, `backends` | `production`, `github,cosign` | See [attest](attest.md). |
+| `mode`, `backends`, `signing-path` | `production`, `github,cosign`, `auto` | See [attest](attest.md). |
 | `fail-on-severity` | `CRITICAL` | Scan gate; `none` disables it. |
 | `signer-workflow`, `signer-digest` | required | What verification is pinned to: the calling workflow's path and commit. |
 | `stages`, `tools` | `build=success`, empty | Test-evidence content. |

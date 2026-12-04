@@ -1,5 +1,5 @@
 name: Release artifacts
-description: The shared tail of every release workflow. Checksum the built files, produce the SBOM, scan, build-inputs and evidence predicates, sign everything to GitHub and the public Sigstore log, optionally attach the files to a GitHub release, and verify the signatures pinned to the calling workflow. Needs this repository checked out at .jp (the self-checkout) and must run inside a reusable workflow, which is the SLSA Build L3 boundary.
+description: The shared tail of every release workflow. Checksum the built files, produce the SBOM, scan, build-inputs and evidence predicates, sign everything to GitHub and the public Sigstore log (or, for a private repository, with cosign keyless to public Sigstore and Rekor only, see the attest action), optionally attach the files to a GitHub release, and verify the signatures pinned to the calling workflow. Needs this repository checked out at .jp (the self-checkout) and must run inside a reusable workflow, which is the SLSA Build L3 boundary.
 inputs:
   dist:
     description: Directory holding the built release files (archives, tarballs).
@@ -24,6 +24,10 @@ inputs:
     description: Signing backends, github and/or cosign.
     required: false
     default: github,cosign
+  signing-path:
+    description: auto signs to GitHub's attestation store for public repositories and with cosign keyless to public Sigstore (Fulcio and the public Rekor log) for private ones, where GitHub stores no attestations on the free and Team plans. github-attestation or sigstore-keyless-public-rekor forces a path.
+    required: false
+    default: auto
   fail-on-severity:
     description: Do not sign when the scan finds this severity or worse (LOW, MEDIUM, HIGH, CRITICAL), or never with none.
     required: false
@@ -87,10 +91,12 @@ runs:
           syft=${{ steps.sbom.outputs.tool-version }}
           trivy=${{ steps.scan.outputs.tool-version }}
     - name: Sign the provenance and the evidence
+      id: sign
       uses: ./.jp/.github/actions/attest
       with:
         mode: ${{ inputs.mode }}
         backends: ${{ inputs.backends }}
+        signing-path: ${{ inputs.signing-path }}
         subject-path: ${{ inputs.dist }}/*
         sbom-path: ${{ steps.sbom.outputs.path }}
         vuln-path: ${{ steps.scan.outputs.predicate-path }}
@@ -114,6 +120,7 @@ runs:
         SIGNER_WORKFLOW: ${{ inputs.signer-workflow }}
         SIGNER_DIGEST: ${{ inputs.signer-digest }}
         SEVERITY: ${{ inputs.fail-on-severity }}
+        SIGNING_PATH: ${{ steps.sign.outputs.signing-path }}
       run: |
         verify="$ACTION_PATH/../../../scripts/verify-attestation.sh"
         severity=${SEVERITY^^}
@@ -125,6 +132,7 @@ runs:
           first=false
           for ((i = 1; i <= attempts; i++)); do
             if "$verify" --subject "$file" --repo "$REPOSITORY" --signer-workflow "$SIGNER_WORKFLOW" --signer-digest "$SIGNER_DIGEST" \
+              --signing-path "$SIGNING_PATH" \
               --predicate-type https://slsa.dev/provenance/v1 \
               --predicate-type https://in-toto.io/attestation/vulns/v0.1 \
               --predicate-type https://jplimack.github.io/github/predicates/review-evidence/v1 \

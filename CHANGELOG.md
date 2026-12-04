@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.12.0](https://github.com/tx0tx/github/compare/v2.11.2...v2.12.0) (2026-12-04)
+
+
+### Features
+
+* **attest:** sign private repositories keyless through public Sigstore ([459ea92](https://github.com/tx0tx/github/commit/459ea929d257a26924381fc8ece0020bc82d4817))
+
+
+### Bug Fixes
+
+* **attest:** keep evidence content out of the public Rekor log on the keyless path ([5cb3830](https://github.com/tx0tx/github/commit/5cb3830b52283cf0f582eef63fb3c7fa518c6daa))
+
 ## [2.11.2](https://github.com/tx0tx/github/compare/v2.11.1...v2.11.2) (2026-12-03)
 
 
